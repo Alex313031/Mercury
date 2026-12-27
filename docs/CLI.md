@@ -353,15 +353,36 @@ required inputs to those helpers. Use their `--help` output for direct use.
 
 ## Restore or update Firefox sources
 
-**These three commands discard tracked and untracked Firefox checkout changes
-and clobber its active object directory. Save changes and artifacts first.**
-They do not clean the Mercury repository.
+**Source restoration discards Firefox checkout changes. Stop builds and save
+changes and artifacts first.** These commands do not clean the Mercury repository.
 
 | Command | Result |
 | --- | --- |
 | `./mercury source sync` | Fetch and restore the pinned stable base, then bootstrap. |
 | `./mercury source reset` | Restore the current revision without fetching or bootstrapping. |
+| `./mercury source clean` | Restore the exact pinned commit and remove all untracked/ignored source-tree outputs, without fetching or running mach. |
 | `./mercury source tip` | Fetch and restore the development branch, normally `origin/main`, then bootstrap. |
+
+For a completely fresh build with the existing toolchains, preview and then
+clean the checkout:
+
+```bash
+export MOZ_SRC_DIR=/path/to/firefox
+./mercury source clean --dry-run
+./mercury source clean
+```
+
+`clean` removes all source-tree object directories, packages, build records,
+and the installed mozconfig. It uses the local commit pinned in `release.json`,
+ignores `FIREFOX_REVISION`, and detaches HEAD without moving existing branches.
+External toolchains, SDKs, PGO, caches, object directories, and exported packages
+are retained; `git clean` does not force-delete nested repositories. Overlapping
+toolchain or localization paths are rejected before cleanup. See
+[full cleanup](GIT_SETUP.md#full-cleanup-with-existing-toolchains) for details.
+
+`reset`, `sync`, and `tip` instead remove non-ignored untracked files and clobber
+only the active object directory; other object directories and mozconfig can
+remain.
 
 After restoration, rerun `setup` with the intended profile. Do not use these
 commands just to change CPU variants. A development revision or
@@ -386,6 +407,7 @@ Run `./mercury <command> --help` for accepted arguments.
 | `check-simd` | Check x86 CPU and OS support for a Mercury profile. |
 | `source sync` | Restore the stable Firefox base. |
 | `source reset` | Discard changes and restore the current Firefox revision. |
+| `source clean` | Restore pinned Firefox and remove all source-tree outputs; supports `--dry-run`. |
 | `source tip` | Restore a Firefox development branch. |
 | `l10n prepare` | Create a validated Mercury translation workspace. |
 | `l10n repack` | Generate localized packages or language-pack XPIs. |

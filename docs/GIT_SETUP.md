@@ -40,20 +40,22 @@ manage Firefox only; they do not update the Mercury or localization repositories
 exact source commit, and a separate localization commit. For normal release
 builds, leave `FIREFOX_REVISION` unset.
 
-| Command | Selected revision | Fetches from origin | Cleans sources and active object directory | Runs host bootstrap |
+| Command | Selected revision | Fetches from origin | Cleanup scope | Runs host bootstrap |
 | --- | --- | --- | --- | --- |
-| `mercury bootstrap` | Release tag, or `FIREFOX_REVISION` | Yes | No | Yes |
-| `mercury source sync` | Release tag, or `FIREFOX_REVISION` | Yes | Yes | Yes |
-| `mercury source reset` | Current HEAD | No | Yes | No |
-| `mercury source tip` | `origin/main`, or `origin/$FIREFOX_REVISION` | Yes | Yes | Yes |
+| `mercury bootstrap` | Release tag, or `FIREFOX_REVISION` | Yes | No forced cleanup | Yes |
+| `mercury source sync` | Release tag, or `FIREFOX_REVISION` | Yes | Source changes and active object directory | Yes |
+| `mercury source reset` | Current HEAD | No | Source changes and active object directory | No |
+| `mercury source clean` | Exact commit in `release.json` | No | Source changes and all untracked/ignored source-tree outputs | No |
+| `mercury source tip` | `origin/main`, or `origin/$FIREFOX_REVISION` | Yes | Source changes and active object directory | Yes |
 
-`bootstrap`, `sync`, and `tip` use detached HEAD. `reset` keeps the current
+`bootstrap`, `sync`, `clean`, and `tip` use detached HEAD. `reset` keeps the current
 commit and branch/detached state, but discards working-tree changes.
 
 For `bootstrap` and `sync`, `FIREFOX_REVISION` may name a locally resolvable Git
 revision after fetching. For `tip`, it must be a remote branch name such as
 `main`, without the `origin/` prefix; a commit hash or tag is not a substitute.
-`reset` ignores this variable.
+`reset` and `clean` ignore this variable. `clean` requires the pinned commit to
+exist locally and refuses to change the checkout if it is missing.
 
 When `sync` selects the configured release tag, it checks that the tag resolves
 to the pinned commit before cleaning the checkout. `bootstrap` checks out the
@@ -69,7 +71,8 @@ and untracked, non-ignored files in the Firefox checkout. They also remove the
 configured object directory's build output. Save source work and artifacts
 before running them.**
 
-The commands use `git reset --hard`, `git clean -fd`, and `mach clobber objdir`.
+These three commands use `git reset --hard`, `git clean -fd`, and
+`mach clobber objdir`.
 Ignored files can remain, including Firefox's root `mozconfig`; other object
 directories are not automatically clobbered. The wrappers do not run
 `clobber python` or deliberately clear shared tool downloads and virtualenvs.
@@ -102,6 +105,45 @@ git -C "$MOZ_SRC_DIR" rev-parse HEAD
 git -C "$MOZ_SRC_DIR" status --short --untracked-files=all
 ```
 
+## Full cleanup with existing toolchains
+
+Use `source clean` to restore the pinned Firefox sources and remove all build
+outputs inside that checkout while retaining external toolchains:
+
+```bash
+export MOZ_SRC_DIR=/path/to/firefox
+./mercury source clean --dry-run
+./mercury source clean
+```
+
+On native Windows, use `py -3 mercury source clean` and add `--dry-run` for the
+preview. No prompt is shown by the actual cleanup command.
+
+**This discards tracked changes and removes untracked and ignored files,
+including every source-tree object directory, package, build record, and
+mozconfig. Stop builds and save anything you need first.** The command uses
+`git checkout --detach --force <pinned-commit>` followed by `git clean -fdx`.
+Existing branch tips are preserved. `git clean` does not force-delete nested
+repositories.
+
+Both modes validate the Firefox work-tree root, accepted origin, pinned commit,
+and path separation before proceeding. Cleanup is refused when the checkout
+overlaps Mercury itself, the standard `~/.mozbuild`, `~/.cargo`, or `~/.rustup`
+directories, or configured tool/SDK/localization paths. This includes
+`MERCURY_WINDOWS_ROOT`, `MERCURY_MACOS_ROOT`, `MOZBUILD_STATE_PATH`, and
+`L10NBASEDIR`, including symlinked paths. Keep these inputs outside the source
+tree.
+
+There is no fetch, bootstrap, mach invocation, or mozconfig evaluation. External
+tools, SDKs, PGO, download caches, object directories, and exported packages are
+outside the cleanup scope. Missing local release commits must be fetched before
+retrying. Preview mode shows tracked differences relative to the pin and Git's
+current untracked/ignored removal list, without changing the checkout.
+
+After cleanup, run `setup` with the intended profile, then `build` and `package`.
+The existing external cross-tool deployment can be reused; routine incremental
+builds do not require this cleanup.
+
 ## Cross-profile maintenance
 
 For an installed mozconfig that exactly matches a current Mercury Windows
@@ -114,7 +156,8 @@ Bootstrap uses a temporary empty mozconfig. If `MOZBUILD_STATE_PATH` points
 to the exported Mercury cross-tool installation, the wrapper removes that
 setting from the bootstrap child. Source-maintenance children also use managed
 Python settings to avoid optional native-package conflicts. These adjustments
-do not rewrite the installed mozconfig or change the calling shell.
+do not rewrite the installed mozconfig or change the calling shell. `source clean`
+bypasses mach entirely, so it also works with a missing or stale mozconfig.
 
 ## Prepare and isolate build trees
 

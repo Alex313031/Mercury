@@ -281,6 +281,69 @@ def restore_current_revision() -> None:
     print("\nDone. Return to the Mercury repository and run ./mercury setup.")
 
 
+def validate_clean_paths(source_directory: Path) -> None:
+    source = source_directory.resolve()
+    protected = {
+        "Mercury repository": REPOSITORY_ROOT,
+        "Mozilla tools and caches": Path.home() / ".mozbuild",
+        "Cargo tools and caches": Path.home() / ".cargo",
+        "Rust toolchains": Path.home() / ".rustup",
+    }
+    for name in (
+        "MOZBUILD_STATE_PATH", "MERCURY_WINDOWS_ROOT", "MERCURY_MACOS_ROOT",
+        "MERCURY_WINDOWS_TOOLS", "MERCURY_MACOS_TOOLS", "CARGO_HOME", "RUSTUP_HOME",
+        "WINSYSROOT", "VC_PATH", "WINDOWSSDKDIR", "MOZ_FETCHES_DIR",
+        "MOZ_MACOS_SDK", "MACOS_SDK_DIR", "SDKROOT", "L10NBASEDIR",
+    ):
+        if os.environ.get(name):
+            protected[name] = native_path(os.environ[name]).expanduser()
+    for name, path in protected.items():
+        path = path.absolute()
+        # Check ancestors too: a tool path can enter the checkout through a symlink.
+        if (source.is_relative_to(path.resolve())
+                or any(parent.resolve().is_relative_to(source)
+                       for parent in (path, *path.parents))):
+            raise ValueError(
+                f"Refusing full cleanup: {name} overlaps the Firefox checkout: {path}. "
+                "Keep the source checkout separate from tools, caches and localization inputs."
+            )
+
+
+def clean_pinned_revision(*, dry_run: bool = False) -> None:
+    from .release_config import FIREFOX_COMMIT, FIREFOX_RELEASE
+
+    source_value, source_directory = checkout_configuration()
+    validate_checkout(source_value, source_directory, suggest_bootstrap=False)
+    validate_clean_paths(source_directory)
+    git = ["git", "-c", "core.fsmonitor=false"]
+    commit = git_output(
+        [*git[1:], "-C", str(source_directory), "rev-parse", "--verify",
+         "--end-of-options", f"{FIREFOX_COMMIT}^{{commit}}"],
+        stderr=subprocess.DEVNULL,
+    )
+    if commit != FIREFOX_COMMIT:
+        raise ValueError(
+            f"Pinned Firefox commit {FIREFOX_COMMIT} is unavailable locally. "
+            "Fetch the pinned release into this checkout before retrying."
+        )
+    print(f"Firefox checkout: {source_directory.resolve()}", flush=True)
+    print(f"Pinned release: {FIREFOX_RELEASE} ({commit})", flush=True)
+    if dry_run:
+        print("Dry run: tracked worktree differences relative to the pin:", flush=True)
+        run([*git, "diff", "--no-ext-diff", "--stat", commit, "--"], cwd=source_directory)
+        print("Staged differences relative to the pin:", flush=True)
+        run([*git, "diff", "--no-ext-diff", "--cached", "--stat", commit, "--"], cwd=source_directory)
+        print("Untracked and ignored files to remove:", flush=True)
+        run([*git, "clean", "-ndx"], cwd=source_directory)
+        return
+
+    print("Discarding tracked changes and all untracked/ignored source-tree outputs...", flush=True)
+    run([*git, "checkout", "--detach", "--force", commit], cwd=source_directory)
+    run([*git, "clean", "-fdx"], cwd=source_directory)
+    print("\nDone. Firefox is at the pinned release; external tools and caches were retained.")
+    print("Git clean does not force-delete nested repositories. Run ./mercury setup before building.")
+
+
 BOOTSTRAP_HELP = """Clone Firefox with Git and bootstrap a Mercury build environment.
 
 Usage: ./mercury bootstrap [--linux|--mac|--win]
@@ -319,11 +382,34 @@ WARNING: tracked and untracked changes in the Firefox checkout are removed.
 """
 
 
+CLEAN_HELP = """Restore pinned Firefox and remove all source-tree build outputs.
+
+Usage: ./mercury source clean [--dry-run]
+
+Set MOZ_SRC_DIR to choose the Firefox checkout. The exact commit in release.json
+must already be available locally; FIREFOX_REVISION is ignored. The command
+detaches HEAD without moving existing branches. It does not fetch, bootstrap,
+or run mach, so no configured mozconfig or cross-tool environment is required.
+
+WARNING: tracked changes and all untracked/ignored files in the checkout are
+discarded, including every object directory, package, build record and mozconfig.
+Git clean does not force-delete nested repositories. External object directories
+and exported packages are outside the cleanup scope.
+
+External toolchains, SDKs, PGO and caches are retained. Cleanup is refused if
+the checkout overlaps Mercury, standard tool/cache directories, or configured
+toolchain/SDK/localization paths. Stop builds and save any work you need first.
+
+--dry-run  Show tracked differences and git clean's removal list without changes.
+"""
+
+
 HELP = {
     "bootstrap": BOOTSTRAP_HELP,
     "sync": SYNC_HELP,
     "tip": TIP_HELP,
     "reset": RESET_HELP,
+    "clean": CLEAN_HELP,
 }
 
 
@@ -341,7 +427,8 @@ def main(argv=None) -> int:
     if arguments in (["--help"], ["-h"]):
         print(help_text, end="")
         return 0
-    if action != "bootstrap" and arguments:
+    if (action != "bootstrap" and arguments
+            and not (action == "clean" and arguments == ["--dry-run"])):
         argument = arguments[0] or "<empty>"
         print(f"Unknown option: {argument}", file=sys.stderr)
         print(help_text, end="", file=sys.stderr)
@@ -357,6 +444,8 @@ def main(argv=None) -> int:
             )
         elif action == "tip":
             sync_checkout("main", remote_branch=True)
+        elif action == "clean":
+            clean_pinned_revision(dry_run=bool(arguments))
         else:
             restore_current_revision()
     except UsageError:

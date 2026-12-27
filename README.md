@@ -32,6 +32,10 @@ Follow the [command guide](docs/CLI.md) for environment setup, Firefox bootstrap
 profile selection, building, packaging, and language packs. Host dependencies
 and optimization policy are in the [build reference](docs/BUILDING.md).
 
+For a fresh build using existing toolchains, see
+[full source cleanup](docs/GIT_SETUP.md#full-cleanup-with-existing-toolchains).
+`./mercury source clean --dry-run` previews the files to remove.
+
 Linux x86-64 hosts can also cross-compile
 [Windows](docs/WINDOWS_CROSS.md) and [macOS](docs/MACOS_CROSS.md) packages using
 locked toolchains and official PGO inputs. Validate the resulting packages on
