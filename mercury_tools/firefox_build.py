@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .common import git_output, mach_command, native_path
+from .common import git_output, mach_command, native_path, pgo_mode
 from .release_config import FIREFOX_COMMIT, FIREFOX_VERSION, REPOSITORY_ROOT
 
 BUILD_RECORD = "mercury-build.json"
@@ -39,6 +39,14 @@ PROFILE_ARTIFACT_TAGS = {
     "mozconfig-macos-x64-cross": ("macos", "macos-x86_64-avx2"),
     "mozconfig-macos-arm64": ("macos", "macos-arm64"),
     "mozconfig-macos-arm64-cross": ("macos", "macos-arm64"),
+}
+
+LINUX_RELEASE_PROFILES = {name for name, (target, _tag) in PROFILE_ARTIFACT_TAGS.items()
+                          if target == "linux" and name != "mozconfig-debug"}
+NATIVE_RELEASE_PROFILES = {
+    "mozconfig-win": "windows", "mozconfig-win-sse3": "windows",
+    "mozconfig-win-sse4": "windows", "mozconfig-win-avx2": "windows",
+    "mozconfig-macos-x64": "macos-x64", "mozconfig-macos-arm64": "macos-arm64",
 }
 
 
@@ -197,7 +205,7 @@ def repository_digest(paths) -> str:
 def packaging_inputs() -> str:
     """Track packaging tools/templates separately from compiled browser inputs."""
     modules = (
-        "__init__", "common", "release_config", "setup", "windows", "macos", "firefox_build",
+        "__init__", "common", "release_config", "setup", "linux", "native", "windows", "macos", "firefox_build",
         "package", "package_identity", "make_deb", "make_portable",
         "repackage_locales", "prepare_l10n", "l10n/__init__",
         "l10n/locale_manager", "l10n/artifact_manager",
@@ -222,6 +230,8 @@ def build_inputs(source: Path) -> dict:
     parent = os.environ
     windows_inputs = None
     macos_inputs = None
+    linux_inputs = None
+    native_inputs = None
     if profile.startswith("mozconfig-win-msvc-cross"):
         from .windows import LOCK_PATH, environment as windows_environment, input_record
 
@@ -234,6 +244,21 @@ def build_inputs(source: Path) -> dict:
         paths.append(LOCK_PATH)
         parent = macos_environment(profile)
         macos_inputs = input_record(profile)
+    elif profile in LINUX_RELEASE_PROFILES:
+        from .linux import LOCK_PATH, environment as linux_environment, input_record
+
+        parent = linux_environment(profile)
+        linux_inputs = {"mode": pgo_mode(parent)}
+        if linux_inputs["mode"] == "official":
+            paths.append(LOCK_PATH)
+            linux_inputs.update(input_record())
+    elif profile in NATIVE_RELEASE_PROFILES:
+        from .native import environment as native_environment, input_record
+
+        parent = native_environment(profile)
+        native_inputs = {"mode": pgo_mode(parent)}
+        if native_inputs["mode"] == "official":
+            native_inputs.update(input_record(profile))
     environment = {name: parent.get(name, "") for name in (
         "CC", "CXX", "HOST_CC", "HOST_CXX", "CFLAGS", "CXXFLAGS", "LDFLAGS",
         "RUSTFLAGS", "RUSTC", "MOZ_MACOS_SDK", "MOZ_BUILD_DATE",
@@ -248,6 +273,10 @@ def build_inputs(source: Path) -> dict:
         result["windowsToolchain"] = windows_inputs
     if macos_inputs is not None:
         result["macosToolchain"] = macos_inputs
+    if linux_inputs is not None:
+        result["linuxPgo"] = linux_inputs
+    if native_inputs is not None:
+        result["nativePgo"] = native_inputs
     return result
 
 
@@ -259,6 +288,14 @@ def command_environment(source: Path, env=None):
         return environment(env)
     if profile in {"mozconfig-macos-x64-cross", "mozconfig-macos-arm64-cross"}:
         from .macos import environment
+
+        return environment(profile, env)
+    if profile in LINUX_RELEASE_PROFILES:
+        from .linux import environment
+
+        return environment(profile, env)
+    if profile in NATIVE_RELEASE_PROFILES:
+        from .native import environment
 
         return environment(profile, env)
     return env

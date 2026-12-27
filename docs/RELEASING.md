@@ -28,10 +28,14 @@ ARM64 browser profile is configured. See
 [profile selection](CLI.md#choose-a-build-profile) and
 [runtime requirements](SYSTEM_REQUIREMENTS.md) for exact flags and CPU features.
 
-All release profiles enable LTO. Native Linux x86-64 and Windows train PGO
-locally; Linux ARM64 and native macOS use LTO without PGO. Windows cross builds
-consume locked official PGO with full cross-language LTO; macOS cross builds
-use architecture-specific official PGO with Thin cross-language LTO. Cross
+All release profiles enable LTO. Linux releases default to official PGO and
+Thin cross-language LTO, using locked x86-64 host tools for either Linux target.
+Local Linux PGO is optional and requires a host that can run the target browser.
+Windows native/cross releases consume official PGO with full cross-language
+LTO; macOS native/cross releases use architecture-specific official PGO with
+Thin cross-language LTO. Native builds use checked native compilers and SDKs;
+the Linux cross deployments provide their own tools and SDKs. Local C/C++ PGO
+training is optional for native Windows/macOS as well as Linux. Official-profile
 builds do not run a local training pass. See
 [optimization policy](BUILDING.md#optimization-and-cpu-profiles).
 
@@ -56,14 +60,15 @@ as one release set:
 - [Patches and overlays](PATCHES.md): product changes, branding, policies,
   and generated installer resources.
 - [Build profiles](../mozconfigs/) and the
+  [Linux](../build-config/linux.json),
   [Windows](../build-config/windows-cross.json) or
   [macOS](../build-config/macos-cross.json) toolchain locks used by the build.
 - [Localization inputs](LOCALIZATION.md#inputs-and-directories): translation
   catalog, generator, and patched English references.
 
 Use separate Firefox checkouts or worktrees for concurrent variants. Set
-`MOZ_SRC_DIR` explicitly for each command sequence. Windows MSVC and macOS
-cross profiles have separate object directories and can be switched
+`MOZ_SRC_DIR` explicitly for each command sequence. All release profiles have
+separate object directories for the platform, route, and variant and can be switched
 sequentially in one checkout; they still share its mozconfig and sources.
 Other profiles may share a default object directory. Do not switch or build
 profiles concurrently in one checkout.
@@ -81,8 +86,10 @@ Recreate it when its controlled inputs change, following
 
 ## Build and stage English bases
 
-Prepare the host and, where applicable, deploy the locked cross tools first:
-[Windows](WINDOWS_CROSS.md) or [macOS](MACOS_CROSS.md). A successful tool
+Prepare the host and deploy the selected locked tools first:
+[Linux](CLI.md#build-linux-releases-with-official-pgo),
+[native Windows/macOS](CLI.md#build-native-windows-and-macos-releases),
+[Windows cross](WINDOWS_CROSS.md), or [macOS cross](MACOS_CROSS.md). A successful tool
 check or configure run does not replace compilation and packaging.
 
 For each variant, run preparation, build, and packaging through the wrappers.
@@ -90,6 +97,7 @@ For example, Linux AVX, from the Mercury repository root in Bash:
 
 ```bash
 export MOZ_SRC_DIR=/path/to/firefox-linux-avx
+./mercury linux prepare
 ./mercury setup --linux --check
 ./mercury setup --linux
 ./mercury build

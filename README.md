@@ -36,6 +36,15 @@ For a fresh build using existing toolchains, see
 [full source cleanup](docs/GIT_SETUP.md#full-cleanup-with-existing-toolchains).
 `./mercury source clean --dry-run` previews the files to remove.
 
+Linux releases default to official Firefox PGO. Run `./mercury linux prepare`
+to deploy the matching tools and training data, then select a profile and build.
+See the [Linux tutorial](docs/CLI.md#build-linux-releases-with-official-pgo)
+for x86-64/ARM64 targets and optional local training.
+
+Native Windows and macOS releases also use official PGO by default. Follow
+the [native build tutorial](docs/CLI.md#build-native-windows-and-macos-releases)
+to prepare the matching profile and check the native compiler environment.
+
 Linux x86-64 hosts can also cross-compile
 [Windows](docs/WINDOWS_CROSS.md) and [macOS](docs/MACOS_CROSS.md) packages using
 locked toolchains and official PGO inputs. Validate the resulting packages on

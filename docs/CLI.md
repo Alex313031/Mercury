@@ -56,15 +56,20 @@ Leave `MOZ_MAKE_FLAGS` unset for automatic parallelism.
 | --- | --- |
 | `MOZ_SRC_DIR` | Firefox checkout; defaults to `$HOME/firefox` on Linux/macOS or `C:\mozilla-source\firefox` on Windows. |
 | `MOZ_MAKE_FLAGS` | Make parallelism, for example `-j8`. |
+| `MERCURY_LINUX_ROOT` | Linux tool/PGO deployment; defaults to `$HOME/.mozbuild/mercury-linux`. |
+| `MERCURY_NATIVE_ROOT` | Native Windows/macOS PGO storage; defaults to `$HOME/.mozbuild/mercury-native`. |
+| `MERCURY_PGO_MODE` | Linux and native Windows/macOS release PGO: `official` (default) or `local`; keep the same value for build, packaging, and localization. Linux-hosted Windows/macOS cross builds always use their locked official PGO. |
 | `MERCURY_WINDOWS_ROOT` | Windows cross-tool deployment; defaults to `$HOME/.mozbuild/mercury-windows`. |
 | `MERCURY_MACOS_ROOT` | macOS cross-tool deployment; defaults to `$HOME/.mozbuild/mercury-macos`. |
 | `L10NBASEDIR` | Workspace created by `mercury l10n prepare`; required for localization and Debian packaging. |
 | `MERCURY_PACKAGE` | en-US base archive used when a full `l10n repack` omits `--package`. |
 | `FIREFOX_REVISION` | Source revision override for porting work; leave unset for normal release builds. |
 
-Keep custom deployment-root settings consistent between shells. Cross-build
-commands supply their locked compiler, SDK, and PGO environment automatically;
-normal use does not require exporting `CC`, `CXX`, SDK paths, or
+Keep custom deployment-root settings consistent between shells. Official Linux
+and cross-build commands supply their locked compiler, SDK/sysroot, and PGO
+environment automatically. Native Windows/macOS commands use checked host
+compilers and official PGO; their SDKs come from native Firefox bootstrap/Xcode.
+Normal use does not require exporting `CC`, `CXX`, SDK paths, or
 `MERCURY_L10N_REPACK`. Let `setup` select the active mozconfig.
 
 ## Prepare and build a native release
@@ -80,10 +85,12 @@ Bootstrap can download tools and ask configuration questions. On native macOS
 or Windows, use `--mac` or `--win` instead. These options describe the host;
 Linux-to-Windows builds still start with `--linux`.
 
-Check the inputs, install the Linux AVX profile, then build and package:
+On Linux x86-64, check the inputs, install the Linux AVX profile, then build
+and package:
 
 ```bash
 ./mercury setup --linux --check
+./mercury linux prepare
 ./mercury setup --linux
 ./mercury build
 ./mercury package
@@ -97,8 +104,9 @@ completed build record and creates the platform output.
 
 For later builds from the same prepared checkout, repeat `build` and `package`.
 After changing patches or configuration, rerun `setup` with the intended
-profile before building. On native macOS, select `--mac` or `--mac-arm`; on
-native Windows, select `--win` or another native Windows profile below.
+profile before building. Native Windows/macOS also need the
+[native PGO preparation](#build-native-windows-and-macos-releases) below before
+selecting `--win`, `--mac`, or `--mac-arm`.
 
 To launch a completed native development build:
 
@@ -116,8 +124,8 @@ Pass exactly one profile to `setup`. With no profile, it selects Linux AVX.
 
 | Target | Release profiles | Debug profile |
 | --- | --- | --- |
-| Native Linux x86-64 | `--sse3`, `--sse4`, `--linux` (AVX), `--avx2` | `--debug` (AVX) |
-| Native Linux ARM64 | `--arm64` (`--raspi` is an alias) | None |
+| Linux x86-64 | `--sse3`, `--sse4`, `--linux` (AVX), `--avx2` | `--debug` (AVX) |
+| Linux ARM64 | `--arm64` (`--raspi` is an alias) | None |
 | Native Windows x86-64 | `--win-sse3`, `--win-sse4`, `--win` (AVX), `--win-avx2` | `--win-debug` (AVX) |
 | Windows x86-64 from Linux | `--win-msvc-cross-sse3`, `--win-msvc-cross-sse4`, `--win-msvc-cross` (AVX), `--win-msvc-cross-avx2` | `--win-msvc-cross-debug` (AVX) |
 | Native macOS | `--mac` (Intel AVX2), `--mac-arm` (ARM64) | None |
@@ -131,11 +139,145 @@ For example, select Windows AVX2 after deploying the cross tools:
 ```
 
 Switching profiles within the same Firefox version does not require
-`source sync`. Windows MSVC and macOS cross profiles have separate object
-directories. Other profiles can share a default object directory; use separate
+`source sync`. All release profiles have separate object directories for their
+route and variant. Debug profiles can share a default object directory; use separate
 checkouts or worktrees when preserving their builds. Never build or switch
 multiple profiles concurrently in one checkout: they share its mozconfig and
 source files.
+
+## Build Linux releases with official PGO
+
+On a Linux x86-64 host, deploy the pinned compilers, Linux sysroots, and Firefox
+profile before building. This supports both x86-64 and ARM64 targets:
+
+```bash
+./mercury linux prepare
+./mercury linux check
+./mercury setup --linux
+./mercury build
+./mercury package
+```
+
+Select `--sse3`, `--sse4`, `--avx2`, or `--arm64` instead of `--linux` for
+another release variant. The default `MERCURY_PGO_MODE=official` consumes the
+locked `merged.profdata` and `en-US.log`, with cross-language PGO and ThinLTO.
+It skips the instrumented build and local training, but still compiles and
+links each final variant. Firefox's pinned Linux x86-64 and ARM64 release
+tasks use the same ordinary instrumentation profile; this is not CS-PGO.
+
+`linux prepare` verifies download sizes and SHA-256 hashes, reuses matching
+Windows/macOS download caches when possible, and installs inputs under
+`$MERCURY_LINUX_ROOT/toolchains/<lock-hash>/`. Its default root is
+`$HOME/.mozbuild/mercury-linux`. `linux check` checks installed PGO hashes,
+profile readability, compiler versions, target Rust libraries, and sysroot
+headers without configuring or compiling Firefox. Use `--arch x64` or
+`--arch arm64` to limit target-library checks. A passed check is not a completed
+browser build or a runtime/performance result.
+
+Use `--root DIRECTORY` for a single `linux` command, or export
+`MERCURY_LINUX_ROOT` for a persistent custom location outside the Firefox
+checkout. `linux env` prints shell exports for direct tool use; the normal
+build, package, run, and localization wrappers supply the environment for you.
+After changing the Firefox release pin, update `build-config/linux.json` with
+matching task/run IDs, hashes, and toolchains before preparing again. Cache
+the artifacts: Taskcluster downloads have expiration dates.
+
+For local training, use a fresh shell without manually exported locked-tool
+settings and keep this selection for the whole build/package sequence:
+
+```bash
+export MERCURY_PGO_MODE=local
+./mercury setup --linux
+./mercury build
+./mercury package
+```
+
+This uses the host's bootstrapped tools and `MOZ_PGO=1` to build an instrumented
+browser, run training, and build the final browser. It retains the existing
+C/C++ PGO and LTO policy; it does not enable Rust PGO. The host must run the
+selected architecture and CPU instructions. Native ARM64 hosts use this mode
+with `setup --arm64`; the locked official tools themselves run on x86-64.
+Debug remains independent of this setting and uses neither PGO nor LTO.
+
+Changing PGO modes requires a rebuild before packaging. Return to the default
+with `unset MERCURY_PGO_MODE`. Mercury records the mode and, for official PGO,
+the lock, installation receipt, and actual profile/JAR-log hashes. Localized
+packages reuse the recorded base without another training pass.
+
+## Build native Windows and macOS releases
+
+Native release profiles also default to official cross-language PGO. The four
+Windows variants share the locked Windows profile and use full cross-language
+LTO. macOS x64 and ARM64 consume their own locked profiles and use Thin
+cross-language LTO with LLVM's `ld64.lld`, selected by `--enable-linker=lld`.
+These native object directories are separate from the Linux cross builds.
+
+First bootstrap the pinned Firefox checkout **on the target host**, including
+its native Clang and platform SDK prerequisites. Install the matching Rust
+alongside any existing toolchains; do not change your global Rust default.
+For the current release, native checks require Clang/LLVM **22** and
+Rust **1.95.0** using LLVM 22. LLVM major-version compatibility is checked;
+this does not assert byte-identical compilers to Mozilla's Linux cross tools.
+Actual compiler versions and executable hashes are recorded with the build.
+
+On Windows x86-64, from PowerShell after `py -3 mercury bootstrap --win`:
+
+```powershell
+rustup toolchain install 1.95.0 --profile minimal
+py -3 mercury native prepare --target windows
+py -3 mercury native check --target windows
+py -3 mercury setup --win
+py -3 mercury build
+py -3 mercury package
+```
+
+Use `--win-sse3`, `--win-sse4`, or `--win-avx2` to select another Windows
+release variant. On an Apple silicon Mac, after `./mercury bootstrap --mac`:
+
+```bash
+rustup toolchain install 1.95.0 --profile minimal
+./mercury native prepare --target macos-arm64
+./mercury native check --target macos-arm64
+./mercury setup --mac-arm
+./mercury build
+./mercury package
+```
+
+On an Intel Mac, substitute `macos-x64` for the target and `--mac` for the
+setup profile. Native checks require the matching operating system and CPU
+architecture. Use the Linux cross commands for builds hosted on Linux.
+
+`native prepare` downloads only the PGO archive, checks its size and SHA-256,
+and installs `merged.profdata` and `en-US.log`. It reuses matching Windows/macOS
+cross-download caches when available and works on any host. To prepare all
+three data sets without running target tools:
+
+```bash
+./mercury native prepare --target all
+```
+
+The data lives under `$MERCURY_NATIVE_ROOT/<target>/<input-hash>/`, defaulting
+to `$HOME/.mozbuild/mercury-native`. Use `--root DIRECTORY` for one command,
+or export `MERCURY_NATIVE_ROOT` across build/package/localization commands.
+The source and profile pins come from `build-config/windows-cross.json` and
+`build-config/macos-cross.json`; there is no second PGO version list to update.
+Preparation requires Python with `tarfile.data_filter` support.
+
+`native check` validates the files, native Clang/Rust compatibility, target Rust
+libraries, and profile readability. It does not compile, configure, or certify
+the SDK or packaging environment. The wrappers select Clang from
+`$MOZBUILD_STATE_PATH/clang/bin` (default `$HOME/.mozbuild/clang/bin`) and locate
+Rust 1.95.0 through Rustup. An explicit `RUSTC` path must meet the same version
+requirements. Other native tools and SDKs remain managed by Firefox bootstrap
+and the platform's development tools; Linux cross binaries are not reused.
+
+Optional local training uses the same `MERCURY_PGO_MODE=local` switch as Linux.
+Use `$env:MERCURY_PGO_MODE = 'local'` in PowerShell or
+`export MERCURY_PGO_MODE=local` in Bash, and keep it set for build, package,
+and localization. This enables `MOZ_PGO=1` on native macOS as well as Windows,
+with C/C++ training and the existing local LTO defaults, without Rust PGO.
+The selected browser must run on the training machine. Debug profiles remain
+without PGO or LTO. Changing modes requires rebuilding the base browser.
 
 ## Build Windows releases on Linux
 
@@ -215,8 +357,11 @@ record beside each verified package. Keep that record with the package.
 
 Outputs are in the active object directory's `dist/` directory;
 `dist/package_name.txt` identifies the primary package. Cross-build object
-names are `obj-mercury-win-msvc-{sse3,sse4,avx,avx2,debug}` and
+names include `obj-mercury-linux-{sse3,sse4,avx,avx2,arm64}`,
+`obj-mercury-win-msvc-{sse3,sse4,avx,avx2,debug}`, and
 `obj-mercury-macos-{x64,arm64}` under the Firefox checkout.
+Native Windows releases use `obj-mercury-native-win-{sse3,sse4,avx,avx2}`;
+native macOS releases use `obj-mercury-native-macos-{x64,arm64}`.
 
 To make a portable ZIP, keep the matching checkout/profile selected and use
 its recorded Linux TAR or Windows ZIP:
@@ -397,6 +542,8 @@ Run `./mercury <command> --help` for accepted arguments.
 | --- | --- |
 | `bootstrap` | Obtain Firefox sources and install host build prerequisites. |
 | `setup` | Validate/apply patches and branding, and select a build profile. |
+| `linux` | Prepare/check locked Linux compilers, sysroots, and official PGO, or print their environment. |
+| `native` | Prepare official Windows/macOS PGO on any host, or check it with matching native compilers. |
 | `windows` | Prepare, check, configure, or print the Windows cross environment. |
 | `macos` | Prepare, check, configure, or print the macOS cross environment. |
 | `build` | Build the selected profile and record its inputs. |

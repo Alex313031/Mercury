@@ -399,6 +399,12 @@ Options:
 
 Environment variables:
   MOZ_SRC_DIR         Firefox checkout directory
+  MERCURY_PGO_MODE    Linux and native Windows/macOS releases: official (default) or local
+
+Run ./mercury linux prepare before building Linux releases with official PGO.
+The locked tools run on Linux x86_64 and support x86_64 and ARM64 targets.
+For native Windows/macOS, run mercury native prepare --target windows,
+macos-x64, or macos-arm64, then native check on the matching host.
 """
 
 

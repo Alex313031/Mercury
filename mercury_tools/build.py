@@ -30,6 +30,9 @@ building the base browser so the selected profile's PGO policy is preserved.
 Environment variables:
   MOZ_SRC_DIR     Firefox checkout prepared by mercury setup
   MOZ_MAKE_FLAGS  Job count and make flags imported by the Mercury mozconfig
+  MERCURY_PGO_MODE  Linux/native Windows/macOS releases: official (default) or local
+  MERCURY_LINUX_ROOT  Linux tool/PGO deployment prepared by mercury linux prepare
+  MERCURY_NATIVE_ROOT  Official PGO prepared by mercury native prepare
 """
 
 

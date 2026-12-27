@@ -130,7 +130,8 @@ Both modes validate the Firefox work-tree root, accepted origin, pinned commit,
 and path separation before proceeding. Cleanup is refused when the checkout
 overlaps Mercury itself, the standard `~/.mozbuild`, `~/.cargo`, or `~/.rustup`
 directories, or configured tool/SDK/localization paths. This includes
-`MERCURY_WINDOWS_ROOT`, `MERCURY_MACOS_ROOT`, `MOZBUILD_STATE_PATH`, and
+`MERCURY_LINUX_ROOT`, `MERCURY_NATIVE_ROOT`, `MERCURY_WINDOWS_ROOT`,
+`MERCURY_MACOS_ROOT`, `MOZBUILD_STATE_PATH`, and
 `L10NBASEDIR`, including symlinked paths. Keep these inputs outside the source
 tree.
 
@@ -146,14 +147,14 @@ builds do not require this cleanup.
 
 ## Cross-profile maintenance
 
-For an installed mozconfig that exactly matches a current Mercury Windows
-MSVC or macOS cross profile, source maintenance clobbers through a temporary
+For an installed mozconfig that exactly matches any current Mercury release
+profile or Windows MSVC cross Debug profile, source maintenance clobbers through a temporary
 configuration containing only its object-directory setting. It does not need
 the cross compiler, SDK, or PGO environment. Custom or outdated configurations
 use their normal mozconfig behavior and may still require those variables.
 
 Bootstrap uses a temporary empty mozconfig. If `MOZBUILD_STATE_PATH` points
-to the exported Mercury cross-tool installation, the wrapper removes that
+to an exported Mercury tool installation, the wrapper removes that
 setting from the bootstrap child. Source-maintenance children also use managed
 Python settings to avoid optional native-package conflicts. These adjustments
 do not rewrite the installed mozconfig or change the calling shell. `source clean`

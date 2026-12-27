@@ -84,7 +84,7 @@ def validate_checkout(
 
 @contextmanager
 def maintenance_environment(source_directory: Path, *, bootstrap: bool = False):
-    """Keep source maintenance independent of prepared cross-build toolchains."""
+    """Keep source maintenance independent of prepared build toolchains."""
     source_directory = source_directory.resolve()
     env = dict(os.environ)
     env["MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE"] = "none"
@@ -100,10 +100,12 @@ def maintenance_environment(source_directory: Path, *, bootstrap: bool = False):
             selected = source_directory / selected
         contents = selected.read_bytes() if selected.is_file() else None
         from .setup import PROFILE_CONFIGS
+        from .firefox_build import LINUX_RELEASE_PROFILES, NATIVE_RELEASE_PROFILES
 
         profiles = {name for _label, name in PROFILE_CONFIGS.values()
                     if name.startswith("mozconfig-win-msvc-cross")
-                    or name in {"mozconfig-macos-x64-cross", "mozconfig-macos-arm64-cross"}}
+                    or name in {"mozconfig-macos-x64-cross", "mozconfig-macos-arm64-cross"}
+                    or name in LINUX_RELEASE_PROFILES or name in NATIVE_RELEASE_PROFILES}
         if contents is None or not any(
             contents == (REPOSITORY_ROOT / "mozconfigs" / name).read_bytes() for name in profiles
         ):
@@ -112,10 +114,10 @@ def maintenance_environment(source_directory: Path, *, bootstrap: bool = False):
         options = [line for line in contents.decode().splitlines()
                    if line.startswith("mk_add_options MOZ_OBJDIR=")]
         if len(options) != 1:
-            raise ValueError("Cross mozconfig must declare one object directory for clobber.")
+            raise ValueError("Locked-tool mozconfig must declare one object directory for clobber.")
         config = options[0] + "\n"
     if bootstrap and env.get("MOZBUILD_STATE_PATH") in {
-        env.get("MERCURY_MACOS_TOOLS"), env.get("MERCURY_WINDOWS_TOOLS")
+        env.get("MERCURY_MACOS_TOOLS"), env.get("MERCURY_WINDOWS_TOOLS"), env.get("MERCURY_LINUX_TOOLS")
     }:
         env.pop("MOZBUILD_STATE_PATH", None)
     with tempfile.TemporaryDirectory(prefix="mercury-source-") as directory:
@@ -290,7 +292,8 @@ def validate_clean_paths(source_directory: Path) -> None:
         "Rust toolchains": Path.home() / ".rustup",
     }
     for name in (
-        "MOZBUILD_STATE_PATH", "MERCURY_WINDOWS_ROOT", "MERCURY_MACOS_ROOT",
+        "MOZBUILD_STATE_PATH", "MERCURY_WINDOWS_ROOT", "MERCURY_MACOS_ROOT", "MERCURY_LINUX_ROOT",
+        "MERCURY_LINUX_TOOLS", "MERCURY_NATIVE_ROOT", "MERCURY_NATIVE_PGO_DIR",
         "MERCURY_WINDOWS_TOOLS", "MERCURY_MACOS_TOOLS", "CARGO_HOME", "RUSTUP_HOME",
         "WINSYSROOT", "VC_PATH", "WINDOWSSDKDIR", "MOZ_FETCHES_DIR",
         "MOZ_MACOS_SDK", "MACOS_SDK_DIR", "SDKROOT", "L10NBASEDIR",

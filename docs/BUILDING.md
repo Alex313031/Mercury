@@ -15,10 +15,12 @@ See [GIT_SETUP.md](GIT_SETUP.md) for checkout management.
 | Build route | Host and additional preparation |
 | --- | --- |
 | Native Linux, Windows, or macOS | Run bootstrap on that host and satisfy its platform dependencies. |
+| Linux releases with official PGO (default) | Linux x86-64; `linux prepare` deploys locked tools, x86-64/ARM64 sysroots, and PGO. Requires `zstd`; native ARM64 hosts use local PGO instead. |
+| Native Windows/macOS with official PGO (default) | Native Firefox bootstrap and SDK prerequisites, Clang/LLVM 22, Rust 1.95.0, and `native prepare --target windows`, `macos-x64`, or `macos-arm64`. Run `native check` on the matching host. |
 | Linux to Windows | Linux x86-64; `windows prepare` deploys locked tools, Microsoft SDK, and official PGO. Host tools include `zstd`, `cabextract`, and `msiextract` (from `msitools` on Debian). |
 | Linux to macOS | Linux x86-64; `macos prepare` deploys locked tools, Apple SDK, both PGO profiles, and DMG tools. Host tools include `zstd`, `cpio`, and `rsync`. |
 
-Both cross-tool preparation commands need a Python installation with
+All PGO/tool preparation commands need a Python installation with
 `tarfile.data_filter` support. Firefox bootstrap does not replace these extra
 host dependencies. Tool versions, SDK differences, caches, and deployment
 checks are documented in [Windows cross-builds](WINDOWS_CROSS.md) and
@@ -45,6 +47,7 @@ so `setup` can reapply them after restoring the Firefox checkout.
 | [`release.json`](../release.json) | Firefox version, exact source commit, and localization commit. |
 | [`patches/manifest.json`](../patches/manifest.json) | Ordered Firefox patches and their feature roles. |
 | [`mozconfigs/`](../mozconfigs/) | Target, CPU baseline, optimization, branding, and packaging options. |
+| [`build-config/linux.json`](../build-config/linux.json) | Locked Linux compilers, sysroots, and official PGO. |
 | [`build-config/windows-cross.json`](../build-config/windows-cross.json) | Locked Windows cross tools, SDK inputs, and official PGO. |
 | [`build-config/macos-cross.json`](../build-config/macos-cross.json) | Locked macOS cross tools, SDK, and architecture-specific PGO. |
 
@@ -68,9 +71,20 @@ sequential profile switching and object-directory rules are in
 
 ## Optimization and CPU profiles
 
-All release profiles enable LTO. Native Linux x86-64 and Windows x86-64
-profiles train PGO locally. Linux ARM64 and native macOS profiles use LTO
-without PGO. Debug profiles retain an AVX baseline and use neither PGO nor LTO.
+All release profiles enable LTO. Linux x86-64 and ARM64 releases default to
+locked official PGO and Thin cross-language LTO. Their compilers run on a Linux
+x86-64 host; Firefox's pinned release uses the same ordinary instrumentation
+profile for both targets. Set `MERCURY_PGO_MODE=local` to train C/C++ PGO with
+the host's bootstrapped tools and the existing LTO defaults; the host must run
+the target browser. This also supports native ARM64 hosts. See the
+[Linux command tutorial](CLI.md#build-linux-releases-with-official-pgo).
+Native Windows and macOS releases also default to official cross-language PGO,
+using native Clang and a compatible Rust toolchain. Windows uses full
+cross-language LTO; macOS uses Thin cross-language LTO with LLVM's linker.
+They reuse the PGO pins from the existing cross locks, but obtain compilers and
+SDKs on the native host. `MERCURY_PGO_MODE=local` enables C/C++ training on either
+native platform. See the [native build tutorial](CLI.md#build-native-windows-and-macos-releases).
+Debug profiles retain an AVX baseline and use neither PGO nor LTO.
 
 Windows MSVC cross releases consume locked official Windows PGO with full
 cross-language LTO. macOS cross releases consume separate x64/ARM64 profiles
@@ -140,8 +154,11 @@ contents. `mercury package` then creates a `.mercury.json` sidecar for each
 verified package. Keep those records with the artifacts.
 
 Compilation inputs include the release pins, patches, overlays, active
-mozconfig, source changes, and relevant compiler environment. Both Windows
-and macOS cross builds also record toolchain locks, installation receipts, and
+mozconfig, source changes, and relevant compiler environment. Linux and native
+Windows/macOS record the PGO mode. Official native builds additionally record
+the PGO specification, receipt, file hashes, and actual compiler identities.
+Official Linux and Windows/macOS cross builds also record
+toolchain locks, installation receipts, and
 the selected PGO/JAR-log hashes. Packaging tools and templates have a separate
 digest, so changing only a packaging helper or documentation does not by
 itself invalidate the compiled browser.
@@ -149,7 +166,7 @@ itself invalidate the compiled browser.
 | What changed | Required next step |
 | --- | --- |
 | Firefox source, patches, branding, or mozconfig | Refresh preparation with the intended `setup` profile, then run `build` and `package`. |
-| Cross-toolchain, SDK, or PGO lock | Prepare the matching locked tools, then rebuild and package the target. |
+| Toolchain, SDK/sysroot, PGO lock, or PGO mode | Prepare the matching tools/data, then rebuild and package the target. |
 | Packaging tools or templates only | Package the matching completed build again; use a new localization output directory. |
 | Translation catalog, generator, or localization references | Prepare a new localization workspace and output directory. Rebuild the base too if browser source inputs changed. |
 | Documentation only | No browser rebuild or package regeneration. |

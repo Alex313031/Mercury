@@ -48,8 +48,9 @@ Both release profiles use `--enable-profile-use=cross`,
 `pgo/<arch>/merged.profdata` and `pgo/<arch>/en-US.log`; do not mix architectures
 or operating systems. The current lock identifies ordinary PGO. No local
 training pass is run, and a readable profile alone does not establish Mercury
-coverage or performance gains. Native macOS profiles retain their separate
-LTO-without-PGO policy.
+coverage or performance gains. Native macOS profiles consume the same
+architecture-specific data through [native preparation](CLI.md#build-native-windows-and-macos-releases),
+using native tools and LLVM's linker instead of this Linux cross deployment.
 
 ## Prepare and check the deployment
 

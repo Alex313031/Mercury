@@ -14,7 +14,20 @@ fi
 # Build for Linux
 ac_add_options --target=x86_64-pc-linux-gnu
 ac_add_options --enable-default-toolkit=cairo-gtk3-x11-wayland
-ac_add_options --enable-bootstrap
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-mercury-linux-sse4
+case "${MERCURY_PGO_MODE:-official}" in
+    official)
+        : "${MERCURY_LINUX_TOOLS:?Run mercury linux prepare and use the Mercury build wrapper}"
+        ac_add_options --enable-bootstrap=no-update
+        ;;
+    local)
+        ac_add_options --enable-bootstrap
+        ;;
+    *)
+        echo "MERCURY_PGO_MODE must be official or local" >&2
+        return 1
+        ;;
+esac
 export MOZ_INCLUDE_SOURCE_INFO=1
 
 # Optimization settings
@@ -27,7 +40,12 @@ ac_add_options --enable-strip
 ac_add_options --enable-install-strip
 ac_add_options --enable-clang-plugin
 ac_add_options --disable-elf-hack
-ac_add_options --enable-lto
+if test "${MERCURY_PGO_MODE:-official}" = official; then
+    ac_add_options --enable-lto=thin,cross
+    ac_add_options --enable-linker=lld
+else
+    ac_add_options --enable-lto
+fi
 ac_add_options --enable-jemalloc
 ac_add_options --enable-optimize="-O3 -msse3 -mssse3 -msse4.1 -mtune=core2 -ffp-contract=off"
 ac_add_options --enable-rust-simd
@@ -79,9 +97,15 @@ fi
 # Rust release optimization
 ac_add_options RUSTC_OPT_LEVEL="3"
 
-# PGO is used only for the complete base build.
+# Localization reuses the compiled base without another PGO pass.
 if test -z "${MERCURY_L10N_REPACK:-}"; then
-    ac_add_options MOZ_PGO=1
+    if test "${MERCURY_PGO_MODE:-official}" = official; then
+        ac_add_options --enable-profile-use=cross
+        ac_add_options --with-pgo-profile-path="$MERCURY_LINUX_TOOLS/merged.profdata"
+        ac_add_options --with-pgo-jarlog="$MERCURY_LINUX_TOOLS/en-US.log"
+    else
+        ac_add_options MOZ_PGO=1
+    fi
 fi
 
 # Rust flags; --enable-optimize owns the C/C++ and linker profile.

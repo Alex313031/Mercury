@@ -25,6 +25,13 @@ ALLOWED_ORIGINS = {
 class UsageError(Exception):
     """Raised when the command line is not supported."""
 
+def pgo_mode(parent=None) -> str:
+    parent = os.environ if parent is None else parent
+    mode = parent.get("MERCURY_PGO_MODE") or "official"
+    if mode not in {"official", "local"}:
+        raise ValueError("MERCURY_PGO_MODE must be official or local.")
+    return mode
+
 def target_platform(arguments: List[str]) -> str:
     if len(arguments) > 1:
         raise UsageError

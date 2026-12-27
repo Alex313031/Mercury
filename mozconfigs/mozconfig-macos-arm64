@@ -13,7 +13,20 @@ fi
 
 # Build for MacOS
 ac_add_options --target=aarch64-apple-darwin
-ac_add_options --enable-bootstrap
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-mercury-native-macos-arm64
+case "${MERCURY_PGO_MODE:-official}" in
+    official)
+        : "${MERCURY_NATIVE_PGO_DIR:?Run mercury native prepare and use the Mercury build wrapper}"
+        ac_add_options --enable-bootstrap=no-update
+        ;;
+    local)
+        ac_add_options --enable-bootstrap
+        ;;
+    *)
+        echo "MERCURY_PGO_MODE must be official or local" >&2
+        return 1
+        ;;
+esac
 export MOZ_INCLUDE_SOURCE_INFO=1
 
 # Optimization settings
@@ -23,7 +36,12 @@ ac_add_options --disable-debug-symbols
 ac_add_options --disable-debug-js-modules
 ac_add_options --disable-tests
 ac_add_options --enable-clang-plugin
-ac_add_options --enable-lto
+if test "${MERCURY_PGO_MODE:-official}" = official; then
+    ac_add_options --enable-lto=thin,cross
+    ac_add_options --enable-linker=lld
+else
+    ac_add_options --enable-lto
+fi
 ac_add_options --enable-jemalloc
 ac_add_options --enable-optimize="-O3 -mcpu=apple-m1 -ffp-contract=off"
 ac_add_options --enable-rust-simd
@@ -71,7 +89,16 @@ fi
 # Rust release optimization
 ac_add_options RUSTC_OPT_LEVEL="3"
 
-# LTO is enabled above; macOS releases currently do not use PGO.
+# Localization reuses the compiled base without another PGO pass.
+if test -z "${MERCURY_L10N_REPACK:-}"; then
+    if test "${MERCURY_PGO_MODE:-official}" = official; then
+        ac_add_options --enable-profile-use=cross
+        ac_add_options --with-pgo-profile-path="$MERCURY_NATIVE_PGO_DIR/merged.profdata"
+        ac_add_options --with-pgo-jarlog="$MERCURY_NATIVE_PGO_DIR/en-US.log"
+    else
+        ac_add_options MOZ_PGO=1
+    fi
+fi
 
 # Rust flags; --enable-optimize owns the C/C++ and linker profile.
 export RUSTFLAGS="-C target-cpu=apple-m1 -C llvm-args=-fp-contract=off"
