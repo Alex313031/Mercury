@@ -1,22 +1,23 @@
 # Copyright (c) 2026 Alex313031 and gz83.
 
-## .mozconfig for cross compiling Mercury Browser AVX2 for Windows on Linux
+## Linux-to-Windows MSVC ABI cross build: sse4
 
 # Build only Mercury
 ac_add_options --enable-application=browser
 ac_add_options --disable-artifact-builds
 
-# Build for Windows on Linux with Firefox's supported MinGW target.
-ac_add_options --target=x86_64-pc-windows-gnu
-ac_add_options --with-toolchain-prefix=x86_64-w64-mingw32-
-ac_add_options --enable-bootstrap
-export MOZ_INCLUDE_SOURCE_INFO=1
-mk_add_options "export WIDL_TIME_OVERRIDE=0"
+# Import caller make flags into mach's build and packaging configuration.
+if test -n "${MOZ_MAKE_FLAGS:-}"; then
+    mk_add_options "MOZ_MAKE_FLAGS=${MOZ_MAKE_FLAGS}"
+fi
 
-# Match Firefox's MinGW compatibility environment without assuming Mozilla CI
-# toolchain paths. Configure discovers the host/target Clang and prefixed tools.
-export CFLAGS="${CFLAGS:-} -include _mingw.h"
-export CXXFLAGS="${CXXFLAGS:-} -fms-extensions -include _mingw.h"
+# Build for Windows with the locked Linux toolchain.
+: "${MERCURY_WINDOWS_TOOLS:?Run mercury windows prepare before building}"
+ac_add_options --target=x86_64-pc-windows-msvc
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-mercury-win-msvc-sse4
+ac_add_options --enable-bootstrap=no-update
+ac_add_options --with-redist
+export MOZ_INCLUDE_SOURCE_INFO=1
 
 # Optimization settings
 ac_add_options --enable-release
@@ -24,13 +25,12 @@ ac_add_options --disable-debug
 ac_add_options --disable-debug-symbols
 ac_add_options --disable-debug-js-modules
 ac_add_options --disable-tests
-ac_add_options --disable-warnings-as-errors
 ac_add_options --enable-strip
 ac_add_options --enable-install-strip
 ac_add_options --enable-clang-plugin
-ac_add_options --enable-lto
+ac_add_options --enable-lto=full,cross
 ac_add_options --enable-jemalloc
-ac_add_options --enable-optimize="-O3 -msse3 -mavx -mavx2 -mtune=skylake -mno-gather -mno-scatter -ffp-contract=off"
+ac_add_options --enable-optimize="/O2 /clang:-O3 -msse3 -mssse3 -msse4.1 -mtune=core2 /clang:-ffp-contract=off"
 ac_add_options --enable-rust-simd
 ac_add_options --enable-hardening
 export MOZILLA_OFFICIAL=1
@@ -38,7 +38,7 @@ export MOZILLA_OFFICIAL=1
 # Media settings
 ac_add_options --enable-sandbox
 ac_add_options --enable-raw
-ac_add_options --disable-webrtc
+ac_add_options --enable-webrtc
 ac_add_options --enable-jxl
 
 # Add-ons
@@ -49,10 +49,7 @@ ac_add_options --with-unsigned-addon-scopes=app,system
 ac_add_options --disable-parental-controls
 ac_add_options --disable-crashreporter
 ac_add_options --disable-updater
-ac_add_options --disable-update-agent
-ac_add_options --disable-default-browser-agent
-ac_add_options --disable-notification-server
-ac_add_options --disable-geckodriver
+ac_add_options --enable-geckodriver
 ac_add_options --without-wasm-sandboxed-libraries
 ac_add_options --disable-bits-download
 export MOZ_REQUIRE_SIGNING=
@@ -79,5 +76,12 @@ fi
 # Rust release optimization
 ac_add_options RUSTC_OPT_LEVEL="3"
 
-# Rust flags; --enable-optimize owns the C/C++ and linker profile.
-export RUSTFLAGS="-C target-feature=+sse3,+avx,+avx2 -C llvm-args=-fp-contract=off"
+# Consume the upstream profile without running a Windows training pass.
+if test -z "${MERCURY_L10N_REPACK:-}"; then
+    ac_add_options --enable-profile-use=cross
+    ac_add_options --with-pgo-profile-path="$MERCURY_WINDOWS_TOOLS/merged.profdata"
+    ac_add_options --with-pgo-jarlog="$MERCURY_WINDOWS_TOOLS/en-US.log"
+fi
+
+# Rust flags; --enable-optimize owns the C/C++ profile.
+export RUSTFLAGS="-C target-feature=+sse3,+ssse3,+sse4.1 -C llvm-args=-fp-contract=off"

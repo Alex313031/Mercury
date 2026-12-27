@@ -10,34 +10,32 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Optional
 
-from bootstrap import (
+from . import REPOSITORY_ROOT
+from .common import (
+    required_output,
+    tool_command,
     default_source_directory,
     mach_command,
     native_path,
     run,
     target_platform,
 )
-from l10n.artifact_manager import published_name
-from prepare_l10n import (
-    BRANDING_OPTION,
-    command_succeeds,
-    files_equal,
-    required_output,
+from .firefox_build import (
+    build_environment, build_inputs, build_platform, command_environment, configured_checkout,
+    configured_target, packaging_inputs, require_base_locale,
+    sha256_file, worktree_digest, write_json,
 )
-from release_config import FIREFOX_COMMIT, FIREFOX_VERSION, patches_for_role
-
-
-LOCALIZED_REPACKAGE_PATCHES = patches_for_role("localized-repackage")
+from .release_config import FIREFOX_VERSION
 
 
 HELP = f"""Repackage an en-US Mercury build into every Firefox-supported locale for one
 target platform.
 
-Usage: ./repackage_locales.py --platform PLATFORM [options]
+Usage: ./mercury l10n repack --platform PLATFORM [options]
 
 Options:
   --platform PLATFORM  linux, windows, or macos (required)
@@ -46,42 +44,25 @@ Options:
   --locales-file FILE  Read locales from FILE (one per line; # comments allowed)
   --package FILE       Local en-US package to repackage (or MERCURY_PACKAGE)
   --dest DIRECTORY     Artifact directory (defaults under the system temp directory)
-  --resume             Validate and skip complete artifacts already in --dest
+  --resume             Skip artifacts with matching input records and checksums
   --langpacks-only     Build and publish only language-pack XPIs
   --dry-run            Validate and print the locale set without building
   -v, --verbose        Enable verbose Firefox repackaging output
   -h, --help           Show this help
 
-The prepared L10NBASEDIR must come from prepare_l10n.py. The script selects the
+Full repacks require the base package and its .mercury.json record even on
+resume. Old directories without provenance must be regenerated.
+Windows repacks require a ZIP base, not an EXE installer. Keep the base and its
+record outside localization output/staging directories. A base named target.*
+in the object directory's dist folder must be copied elsewhere before repacking.
+
+The prepared L10NBASEDIR must come from mercury l10n prepare. The script selects the
 platform-specific Firefox {FIREFOX_VERSION} locale set, including `ja` on
 Linux/Windows and `ja-JP-mac` on macOS, and restores the object directory to
 en-US on exit.
 """
 
 SUPPORTED_PLATFORMS = {"linux", "windows", "macos"}
-
-PROFILE_ARTIFACT_TAGS = {
-    "mozconfig": ("linux", "linux-x86_64-avx"),
-    "mozconfig-sse3": ("linux", "linux-x86_64-sse3"),
-    "mozconfig-sse4": ("linux", "linux-x86_64-sse4"),
-    "mozconfig-avx2": ("linux", "linux-x86_64-avx2"),
-    "mozconfig-arm64": ("linux", "linux-aarch64-arm64"),
-    "mozconfig-debug": ("linux", "linux-x86_64-avx-debug"),
-    "mozconfig-win": ("windows", "windows-x86_64-avx"),
-    "mozconfig-win-sse3": ("windows", "windows-x86_64-sse3"),
-    "mozconfig-win-sse4": ("windows", "windows-x86_64-sse4"),
-    "mozconfig-win-avx2": ("windows", "windows-x86_64-avx2"),
-    "mozconfig-win-debug": ("windows", "windows-x86_64-avx-debug"),
-    "mozconfig-win-cross": ("windows", "windows-x86_64-mingw-avx"),
-    "mozconfig-win-avx2-cross": (
-        "windows",
-        "windows-x86_64-mingw-avx2",
-    ),
-    "mozconfig-macos-x64": ("macos", "macos-x86_64-avx2"),
-    "mozconfig-macos-x64-cross": ("macos", "macos-x86_64-avx2"),
-    "mozconfig-macos-arm64": ("macos", "macos-arm64"),
-    "mozconfig-macos-arm64-cross": ("macos", "macos-arm64"),
-}
 
 
 @dataclass(frozen=True)
@@ -100,7 +81,7 @@ class Options:
 
 @dataclass(frozen=True)
 class ArtifactContext:
-    manager: Path
+    manager: tuple[str, ...]
     changesets: Path
     workspace: Path
     translations: Path
@@ -110,6 +91,8 @@ class ArtifactContext:
     locales: tuple[str, ...]
     artifact_tag: str
     artifact_kind: str
+    inputs: Optional[Path] = None
+    environment: Optional[dict] = None
 
 
 class HelpRequested(Exception):
@@ -207,8 +190,8 @@ def parse_arguments(arguments: list[str]) -> Options:
     )
 
 
-def manager_command(manager: Path, arguments: list[str]) -> list[str]:
-    return [sys.executable, str(manager), *arguments]
+def manager_command(manager: tuple[str, ...], arguments: list[str]) -> list[str]:
+    return tool_command(*manager, *arguments)
 
 
 def artifact_arguments(
@@ -216,8 +199,15 @@ def artifact_arguments(
 ) -> list[str]:
     return [
         command,
+        *(["--inputs", str(context.inputs)] if context.inputs is not None else []),
         "--changesets",
         str(context.changesets),
+        "--workspace",
+        str(context.workspace),
+        "--translations",
+        str(context.translations),
+        "--reference-root",
+        str(context.reference_root),
         "--destination",
         str(context.destination),
         "--platform",
@@ -240,12 +230,6 @@ def inventory_arguments(
 ) -> list[str]:
     return [
         *artifact_arguments(context, command, context.locales),
-        "--workspace",
-        str(context.workspace),
-        "--translations",
-        str(context.translations),
-        "--reference-root",
-        str(context.reference_root),
         "--output",
         str(output),
     ]
@@ -256,7 +240,7 @@ def run_manifest(context: ArtifactContext, output: Path) -> None:
         manager_command(
             context.manager,
             inventory_arguments(context, "manifest", output),
-        )
+        ), env=context.environment,
     )
 
 
@@ -276,76 +260,15 @@ def run_publish(
                 "--overall",
                 overall,
             ],
-        )
+        ), env=context.environment,
     )
 
 
 def validate_firefox_checkout(
     mercury_directory: Path, firefox_value: str
 ) -> Path:
-    firefox_directory = native_path(firefox_value)
-    mach = firefox_directory / "mach"
-    if (
-        not mach.is_file()
-        or not os.access(str(mach), os.X_OK)
-        or not command_succeeds(
-            [
-                "git",
-                "-C",
-                str(firefox_directory),
-                "rev-parse",
-                "--is-inside-work-tree",
-            ]
-        )
-    ):
-        raise ValueError(
-            f"Firefox checkout not found at {firefox_value}. Run setup.py first."
-        )
-
-    firefox_directory = firefox_directory.resolve()
-    if required_output(
-        ["git", "-C", str(firefox_directory), "rev-parse", "HEAD"]
-    ) != FIREFOX_COMMIT:
-        raise ValueError(
-            f"Firefox checkout is not at the pinned Firefox {FIREFOX_VERSION} commit."
-        )
-
-    for patch in LOCALIZED_REPACKAGE_PATCHES:
-        if not command_succeeds(
-            [
-                "git",
-                "-C",
-                str(firefox_directory),
-                "apply",
-                "--reverse",
-                "--check",
-                str(patch),
-            ]
-        ):
-            raise ValueError(
-                f"{patch.name} is not applied to {firefox_directory}; "
-                "run setup.py first."
-            )
-
-    expected_branding = (
-        mercury_directory / "browser/branding/mercury/configure.sh"
-    )
-    actual_branding = firefox_directory / "browser/branding/mercury/configure.sh"
-    if not files_equal(expected_branding, actual_branding):
-        raise ValueError(
-            "Mercury branding overlay is missing or stale in "
-            f"{firefox_directory}; run setup.py first."
-        )
-
-    mozconfig = firefox_directory / "mozconfig"
-    if not mozconfig.is_file() or BRANDING_OPTION.search(
-        mozconfig.read_text(encoding="utf-8")
-    ) is None:
-        raise ValueError(
-            "The configured checkout does not select Mercury branding: "
-            f"{firefox_directory}/mozconfig"
-        )
-    return firefox_directory
+    os.environ['MOZ_SRC_DIR'] = firefox_value
+    return configured_checkout()
 
 
 def default_destination(platform: str, langpacks_only: bool = False) -> Path:
@@ -365,7 +288,7 @@ def resolve_destination(
     return destination
 
 
-def resolve_base_package(value: Optional[str]) -> Path:
+def resolve_base_package(value: Optional[str], platform: str) -> Path:
     package_value = value or os.environ.get("MERCURY_PACKAGE")
     if not package_value:
         raise ValueError(
@@ -378,7 +301,28 @@ def resolve_base_package(value: Optional[str]) -> Path:
     package = package.resolve()
     if not package.is_file() or package.stat().st_size == 0:
         raise ValueError(f"Mercury base package is missing or empty: {package}")
+    if platform == 'windows' and package.suffix.lower() != '.zip':
+        raise ValueError('Windows localization requires the en-US ZIP and its .mercury.json record; use the ZIP instead of the EXE installer.')
     return package
+
+
+def validate_base_location(package: Path, topobjdir: Path, destination: Path) -> None:
+    from .l10n.artifact_manager import ARTIFACT_VALIDATORS
+
+    package = package.resolve()
+    dist = (topobjdir / 'dist').resolve()
+    outputs = [(dist / name).resolve() for name in (
+        *ARTIFACT_VALIDATORS, 'target.tar.gz', 'target.tar.bz2',
+    )]
+    staging = [dist / 'l10n-stage', dist / 'xpi-stage', destination.resolve()]
+    if (package in outputs
+            or any(path.exists() and package.samefile(path) for path in outputs)
+            or any(package.is_relative_to(path.resolve()) for path in staging)):
+        raise ValueError(
+            f'Base package overlaps localization output or staging: {package}. '
+            'Copy the package and its .mercury.json record outside the object '
+            'and destination directories, then use that copy with --package.'
+        )
 
 
 def read_locale_file(value: str) -> list[str]:
@@ -418,27 +362,15 @@ def select_locales(options: Options, supported: list[str]) -> list[str]:
 
 
 def configured_artifact_tag(
-    mercury_directory: Path, firefox_directory: Path, platform: str
+    firefox_directory: Path, platform: str
 ) -> str:
-    active = firefox_directory / "mozconfig"
-    active_contents = active.read_bytes() if active.is_file() else None
-    matches = []
-    for filename, (profile_platform, artifact_tag) in PROFILE_ARTIFACT_TAGS.items():
-        candidate = mercury_directory / "mozconfigs" / filename
-        if (
-            active_contents is not None
-            and profile_platform == platform
-            and candidate.is_file()
-            and candidate.read_bytes() == active_contents
-        ):
-            matches.append(artifact_tag)
-    matches = sorted(set(matches))
-    if len(matches) != 1:
+    profile_platform, artifact_tag = configured_target(firefox_directory)
+    if profile_platform != platform:
         raise ValueError(
-            "The active Firefox mozconfig does not uniquely match a Mercury "
-            f"{platform} release profile. Run setup.py with the intended profile."
+            f'The active mozconfig targets {profile_platform}, not {platform}. '
+            'Run mercury setup with the intended profile.'
         )
-    return matches[0]
+    return artifact_tag
 
 
 def resume_artifacts(
@@ -448,7 +380,7 @@ def resume_artifacts(
         manager_command(
             context.manager,
             artifact_arguments(context, "resume", locales),
-        )
+        ), env=context.environment,
     )
 
 
@@ -467,63 +399,68 @@ def print_dry_run_manifest(
         output.unlink(missing_ok=True)
 
 
-def configured_build_environment(
-    locale_manager: Path, firefox_directory: Path
-) -> tuple[str, Path]:
-    temporary_directory = os.environ.get("TMPDIR") or tempfile.gettempdir()
-    descriptor, environment_name = tempfile.mkstemp(
-        prefix="mercury-build-environment.",
-        suffix=".json",
-        dir=temporary_directory,
-    )
-    os.close(descriptor)
-    environment = Path(environment_name)
+def validate_repackage_environment(
+    environment: dict, workspace: Path, platform: str, topobjdir: Path,
+) -> None:
+    if build_platform(environment) != platform:
+        raise ValueError('Configured Firefox target differs from the selected platform.')
+    if native_path(environment['topobjdir']).resolve() != topobjdir:
+        raise ValueError('Firefox object directory changed during repackaging.')
+    require_base_locale(environment)
+    configured_workspace = environment.get('substs', {}).get('L10NBASEDIR')
+    if (not isinstance(configured_workspace, str) or not configured_workspace
+            or not native_path(configured_workspace).is_absolute()
+            or native_path(configured_workspace).resolve() != workspace):
+        raise ValueError('Configured L10NBASEDIR differs from the validated workspace.')
+
+
+def prepare_repackage_environment(
+    firefox_directory: Path, workspace: Path, platform: str, env: dict,
+    *, base_package: Optional[Path] = None, destination: Optional[Path] = None,
+) -> dict:
+    environment = build_environment(firefox_directory, env=env)
+    if build_platform(environment) != platform:
+        raise ValueError('Configured Firefox target differs from the selected platform.')
+    topobjdir = native_path(environment['topobjdir']).resolve()
+    if base_package is not None:
+        if destination is None:
+            raise ValueError('A localization destination is required for a base package.')
+        validate_base_location(base_package, topobjdir, destination)
     try:
-        try:
-            run(
-                mach_command(
-                    [
-                        "environment",
-                        "--format",
-                        "json",
-                        "--verbose",
-                        "--output",
-                        str(environment),
-                    ]
-                ),
-                cwd=firefox_directory,
-            )
-        except (OSError, subprocess.CalledProcessError) as error:
-            raise ValueError(
-                "Unable to read the configured Firefox target platform."
-            ) from error
-        data = json.loads(environment.read_text(encoding="utf-8"))
-        topobjdir = data.get("topobjdir") if isinstance(data, dict) else None
-        if not isinstance(topobjdir, str) or not topobjdir:
-            raise ValueError(
-                "Firefox build environment does not declare topobjdir."
-            )
-        platform = required_output(
-            manager_command(
-                locale_manager,
-                ["target-platform", "--environment", str(environment)],
-            )
+        validate_repackage_environment(environment, workspace, platform, topobjdir)
+    except ValueError:
+        print('Updating the object directory localization configuration...', flush=True)
+        run(
+            mach_command(['configure', '--enable-ui-locale=en-US',
+                          f'--with-l10n-base={workspace}']),
+            cwd=firefox_directory, env=env,
         )
-        return platform, native_path(topobjdir).resolve()
-    finally:
-        environment.unlink(missing_ok=True)
+        environment = build_environment(firefox_directory, env=env)
+        validate_repackage_environment(environment, workspace, platform, topobjdir)
+    return environment
 
 
 def build_language_packs(
     firefox_directory: Path,
-    topobjdir: Path,
+    environment: dict,
     destination: Path,
     locales: tuple[str, ...],
     artifact_tag: str,
     verbose: bool,
+    env: dict,
 ) -> None:
-    source = topobjdir / "dist/target.langpack.xpi"
-    os.environ["MOZ_SIMPLE_PACKAGE_NAME"] = "target"
+    from .l10n.artifact_manager import published_name
+
+    langpack_path = environment['substs'].get('PKG_LANGPACK_PATH')
+    if (not isinstance(langpack_path, str) or Path(langpack_path).is_absolute()
+            or '..' in Path(langpack_path).parts):
+        raise ValueError('Firefox has no valid relative PKG_LANGPACK_PATH.')
+    simple_name = environment['substs'].get('MOZ_SIMPLE_PACKAGE_NAME') or 'target'
+    if not isinstance(simple_name, str) or Path(simple_name).name != simple_name:
+        raise ValueError('Firefox has no valid MOZ_SIMPLE_PACKAGE_NAME basename.')
+    source = (native_path(environment['topobjdir']) / 'dist'
+              / langpack_path / f'{simple_name}.langpack.xpi')
+    env = {**env, "MOZ_SIMPLE_PACKAGE_NAME": simple_name}
     for index, locale in enumerate(locales, 1):
         print(
             f"[langpack {index}/{len(locales)}] {locale}",
@@ -534,7 +471,7 @@ def build_language_packs(
         if verbose:
             command.append("-v")
         command.append(f"langpack-{locale}")
-        run(command, cwd=firefox_directory)
+        run(command, cwd=firefox_directory, env=env)
         if not source.is_file() or source.stat().st_size == 0:
             raise ValueError(
                 f"Firefox did not produce the expected language pack: {source}"
@@ -555,13 +492,17 @@ def finalize_repackage(
     firefox_directory: Path,
     resumed_locales: tuple[str, ...],
     restore_configuration: bool,
+    env: dict,
 ) -> int:
+    from .l10n.locale_manager import validate_workspace_revision
+
     if restore_configuration:
         print("\nRestoring the object directory to en-US...")
         try:
             run(
-                mach_command(["configure", "--enable-ui-locale=en-US"]),
-                cwd=firefox_directory,
+                mach_command(["configure", "--enable-ui-locale=en-US",
+                              f"--with-l10n-base={context.workspace}"]),
+                cwd=firefox_directory, env=env,
             )
         except (OSError, subprocess.CalledProcessError):
             print(
@@ -570,6 +511,21 @@ def finalize_repackage(
             )
             status = 1
 
+    expected = json.loads(context.inputs.read_text())
+    validate_repackage_environment(
+        build_environment(firefox_directory, env=env), context.workspace,
+        context.platform, Path(expected['objectDirectory']),
+    )
+    if (build_inputs(firefox_directory) != expected['source']
+            or validate_workspace_revision(context.workspace) != expected['l10nCommit']
+            or worktree_digest(context.workspace) != expected['l10nChanges']
+            or packaging_inputs() != expected['packagingInputs']):
+        raise ValueError('Source, localization or packaging inputs changed during repackaging; no artifacts were published.')
+    base = expected.get('basePackage')
+    if base is not None:
+        package = Path(env['MOZ_ARTIFACT_FILE'])
+        if sha256_file(package) != base['sha256']:
+            raise ValueError('Base package changed during repackaging; no artifacts were published.')
     overall = "success" if status == 0 else "failed"
     print(
         f"Publishing and inventorying {len(context.locales)} locales...",
@@ -582,15 +538,26 @@ def finalize_repackage(
         status = 1
 
     print(f"Localization manifest: {manifest}")
+    if status:
+        print(f"Localization failed (exit code {status}); check the errors above and "
+              "incomplete entries in the manifest.", file=sys.stderr)
+    else:
+        print("Localization completed successfully.")
     return status
 
 
 def repackage(
     options: Options,
 ) -> int:
-    mercury_directory = Path(__file__).resolve().parent
-    locale_manager = mercury_directory / "l10n/locale_manager.py"
-    artifact_manager = mercury_directory / "l10n/artifact_manager.py"
+    from .l10n.artifact_manager import ARTIFACT_VALIDATORS, begin_run, published_name
+    from .l10n.locale_manager import (
+        load_changesets, load_marker, locales_for_platform, validate_workspace_revision,
+    )
+    from .package_identity import validate_base_package
+
+    mercury_directory = REPOSITORY_ROOT
+    locale_manager = ("l10n", "locales")
+    artifact_manager = ("l10n", "artifacts")
     translations = mercury_directory / "l10n/translations.json"
     firefox_value = os.environ.get("MOZ_SRC_DIR") or default_source_directory(
         target_platform([])
@@ -605,10 +572,11 @@ def repackage(
     workspace_value = os.environ.get("L10NBASEDIR")
     if not workspace_value or not native_path(workspace_value).is_dir():
         raise ValueError(
-            "L10NBASEDIR must point to a workspace created by prepare_l10n.py."
+            "L10NBASEDIR must point to a workspace created by mercury l10n prepare."
         )
     workspace = native_path(workspace_value).resolve()
-    os.environ["L10NBASEDIR"] = str(workspace)
+    env = {**os.environ, "L10NBASEDIR": str(workspace), "MERCURY_L10N_REPACK": "1"}
+    env = command_environment(firefox_directory, env)
 
     changesets = firefox_directory / "browser/locales/l10n-changesets.json"
     locales_output = required_output(
@@ -628,7 +596,7 @@ def repackage(
         raise ValueError(f"Firefox returned no locales for {options.platform}.")
     locales = tuple(select_locales(options, supported_locales))
     artifact_tag = configured_artifact_tag(
-        mercury_directory, firefox_directory, options.platform
+        firefox_directory, options.platform
     )
     artifact_kind = "langpack" if options.langpacks_only else "full"
 
@@ -647,6 +615,7 @@ def repackage(
         locales=locales,
         artifact_tag=artifact_tag,
         artifact_kind=artifact_kind,
+        environment=env,
     )
     if options.dry_run:
         print_dry_run_manifest(context)
@@ -661,16 +630,34 @@ def repackage(
     ):
         raise ValueError(f"Artifact destination must be empty: {destination}")
 
-    configured_platform, topobjdir = configured_build_environment(
-        locale_manager, firefox_directory
+    source_inputs = build_inputs(firefox_directory)
+    base_package = resolve_base_package(options.package, options.platform) if not options.langpacks_only else None
+    base_record = validate_base_package(
+        base_package, options.platform, artifact_tag, source_inputs
+    ) if base_package is not None else None
+    marker = load_marker(workspace, translations, reference_root,
+                         locales_for_platform(load_changesets(changesets), 'all'))
+    if base_package is not None:
+        env['MOZ_ARTIFACT_FILE'] = str(base_package)
+    environment = prepare_repackage_environment(
+        firefox_directory, workspace, options.platform, env,
+        base_package=base_package, destination=destination,
     )
-    if configured_platform != options.platform:
-        raise ValueError(
-            f"Configured Firefox target is {configured_platform}, "
-            f"not {options.platform}."
-        )
-
-    destination.mkdir(parents=True, exist_ok=True)
+    topobjdir = native_path(environment['topobjdir']).resolve()
+    inputs = {
+        'version': FIREFOX_VERSION, 'platform': options.platform,
+        'artifactTag': artifact_tag, 'artifactKind': artifact_kind,
+        'source': source_inputs, 'basePackage': base_record,
+        'l10nMarker': marker, 'l10nChanges': worktree_digest(workspace),
+        'l10nCommit': validate_workspace_revision(workspace),
+        'l10nWorkspace': str(workspace), 'objectDirectory': str(topobjdir),
+        'changesetsSha256': sha256_file(changesets),
+        'packagingInputs': packaging_inputs(),
+        'packageFormatOverride': os.environ.get('MOZ_PKG_FORMAT', ''),
+    }
+    begin_run(destination, inputs, options.resume)
+    context = replace(context, inputs=destination / 'mercury-inputs.json')
+    write_json(context.inputs, inputs)
     manifest = destination / "localization-manifest.tsv"
 
     resumed_locales: tuple[str, ...] = ()
@@ -687,16 +674,18 @@ def repackage(
     pending_locales = tuple(
         locale for locale in locales if locale not in resumed_locales
     )
-    base_package = (
-        resolve_base_package(options.package)
-        if pending_locales and not options.langpacks_only
-        else None
-    )
-
+    for locale in pending_locales:
+        directory = destination / locale
+        if directory.is_symlink():
+            raise ValueError(f'Locale destination is a symbolic link: {directory}')
+        for native in ('target.langpack.xpi', *ARTIFACT_VALIDATORS):
+            for name in (native, published_name(native, locale, FIREFOX_VERSION, artifact_tag)):
+                path = directory / name
+                if path.exists() or path.is_symlink():
+                    if path.is_symlink() or not path.is_file():
+                        raise ValueError(f'Unsafe incomplete artifact: {path}')
+                    path.unlink()
     run_manifest(context, manifest)
-    os.environ["MERCURY_L10N_REPACK"] = "1"
-    if base_package is not None:
-        os.environ["MOZ_ARTIFACT_FILE"] = str(base_package)
 
     print(f"Selected locales: {len(locales)}")
     if resumed_locales:
@@ -708,11 +697,12 @@ def repackage(
             if options.langpacks_only:
                 build_language_packs(
                     firefox_directory,
-                    topobjdir,
+                    environment,
                     destination,
                     pending_locales,
                     artifact_tag,
                     options.verbose,
+                    env,
                 )
             else:
                 command = mach_command(
@@ -726,10 +716,10 @@ def repackage(
                 )
                 if options.verbose:
                     command.append("--verbose")
-                run(command, cwd=firefox_directory)
+                run(command, cwd=firefox_directory, env=env)
         except subprocess.CalledProcessError as error:
             status = error.returncode or 1
-        except OSError as error:
+        except (OSError, ValueError) as error:
             print(error, file=sys.stderr)
             status = 1
         except KeyboardInterrupt:
@@ -741,12 +731,14 @@ def repackage(
         firefox_directory,
         resumed_locales,
         bool(pending_locales) and not options.langpacks_only,
+        env,
     )
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
     try:
-        options = parse_arguments(sys.argv[1:])
+        options = parse_arguments(argv)
     except HelpRequested:
         print(HELP, end="")
         return 0
@@ -765,7 +757,3 @@ def main() -> int:
         return 1
     except KeyboardInterrupt:
         return 130
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

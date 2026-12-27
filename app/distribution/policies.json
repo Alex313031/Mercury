@@ -2,7 +2,7 @@
   "policies": {
     "Extensions": {
       "Install": [
-        "https://addons.mozilla.org/firefox/downloads/file/4940584/ublock_origin-1.73.0.xpi"
+        "https://addons.mozilla.org/firefox/downloads/file/5456990/ublock_origin-1.78.2.xpi"
       ]
     },
     "SearchEngines": {

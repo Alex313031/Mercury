@@ -2,10 +2,10 @@ Source: ${PKG_NAME}
 Maintainer: Mercury Browser maintainers <alex313031@gmail.com>
 Priority: optional
 Section: web
-Build-Depends: debhelper (>= 9)
+Build-Depends: debhelper-compat (= 13)
 Homepage: https://github.com/Alex313031/Mercury
 
 Package: ${PKG_NAME}
 Architecture: ${ARCH_NAME}
-Depends: ${DEPENDS}
+Depends: $${misc:Depends}, ${DEPENDS}
 Description: ${DESCRIPTION}

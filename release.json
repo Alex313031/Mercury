@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
   "firefox": {
-    "version": "153.0.3",
-    "release": "FIREFOX_153_0_3_RELEASE",
-    "commit": "0c39e9282688363f5028d0541c17784f7fa5117c"
+    "version": "162.0.2",
+    "release": "FIREFOX_162_0_2_RELEASE",
+    "commit": "240969af5975604545e2a230c17bcb3868808f45"
   },
   "l10n": {
-    "commit": "6795ea14a5bd5ed79a930e6759823c7236476ae4"
+    "commit": "516c7d88b23603c627933ff817d02b716846ff0c"
   }
 }

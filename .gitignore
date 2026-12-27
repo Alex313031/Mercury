@@ -5,7 +5,18 @@ thumbs.db
 *.tar
 *.bz2
 *.zip
-/mercury/
+*.tar.xz
+*.tar.gz
+*.dmg
+*.xpi
+# Package provenance, not source JSON manifests.
+*.tar.mercury.json
+*.tar.xz.mercury.json
+*.tar.gz.mercury.json
+*.tar.bz2.mercury.json
+*.zip.mercury.json
+*.dmg.mercury.json
+*.exe.mercury.json
 /release/
 # Dolphin file manager
 .directory

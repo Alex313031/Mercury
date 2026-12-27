@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "extensions": [
+    {
+      "id": "uBlock0@raymondhill.net",
+      "name": "uBlock Origin",
+      "version": "1.78.2",
+      "url": "https://addons.mozilla.org/firefox/downloads/file/5456990/ublock_origin-1.78.2.xpi",
+      "sha256": "8e2ab7a53250b3543318fe5bf98c5017333296b5d24d6070add67142818d10fe",
+      "minFirefoxVersion": "128.0",
+      "source": "https://addons.mozilla.org/api/v5/addons/addon/ublock-origin/",
+      "verifiedOn": "2026-12-26"
+    }
+  ]
+}

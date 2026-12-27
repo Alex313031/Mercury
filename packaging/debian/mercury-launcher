@@ -51,7 +51,10 @@ if [[ -f "$flags_file" ]]; then
 fi
 
 if (( want_temp_profile == 1 )); then
-	temp_profile="$(mktemp -d "${TMPDIR:-/tmp}/mercury-profile.XXXXXXXX")"
+	if ! temp_profile="$(mktemp -d "${TMPDIR:-/tmp}/mercury-profile.XXXXXXXX")"; then
+		echo "Failed to create a temporary Mercury profile." >&2
+		exit 1
+	fi
 	cleanup() {
 		rm -rf -- "$temp_profile"
 	}

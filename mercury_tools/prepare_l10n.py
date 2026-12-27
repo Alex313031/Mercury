@@ -12,14 +12,17 @@ import subprocess
 import sys
 from pathlib import Path
 
-from bootstrap import (
+from . import REPOSITORY_ROOT
+from .common import (
     default_source_directory,
     git_output,
     native_path,
+    required_output,
     run,
     target_platform,
+    tool_command,
 )
-from release_config import (
+from .release_config import (
     FIREFOX_COMMIT,
     FIREFOX_VERSION,
     L10N_COMMIT,
@@ -34,13 +37,13 @@ BRANDING_OPTION = re.compile(
     re.MULTILINE,
 )
 
-HELP = f"""Usage: ./prepare_l10n.py SOURCE_REPOSITORY OUTPUT_DIRECTORY
+HELP = f"""Usage: ./mercury l10n prepare SOURCE_REPOSITORY OUTPUT_DIRECTORY
 
 Create an isolated Firefox {FIREFOX_VERSION} localization checkout that covers
 every locale supported by the pinned Firefox release. Reviewed Mercury translations are
 applied where available; other locales receive explicitly identified machine
 drafts only for Mercury-owned messages. SOURCE_REPOSITORY is never modified, and
-OUTPUT_DIRECTORY must not already exist. Run setup.py first and set MOZ_SRC_DIR
+OUTPUT_DIRECTORY must not already exist. Run mercury setup first and set MOZ_SRC_DIR
 if the prepared Firefox checkout is not at its platform default location.
 """
 
@@ -57,18 +60,6 @@ def command_succeeds(command: list[str]) -> bool:
     )
 
 
-def required_output(command: list[str]) -> str:
-    result = subprocess.run(
-        command,
-        check=False,
-        stdout=subprocess.PIPE,
-        universal_newlines=True,
-    )
-    if result.returncode:
-        raise subprocess.CalledProcessError(result.returncode, command)
-    return result.stdout.strip()
-
-
 def files_equal(first: Path, second: Path) -> bool:
     return (
         first.is_file()
@@ -78,7 +69,7 @@ def files_equal(first: Path, second: Path) -> bool:
 
 
 def prepare(source_value: str, output_value: str) -> None:
-    mercury_directory = Path(__file__).resolve().parent
+    mercury_directory = REPOSITORY_ROOT
     source_repository = native_path(source_value)
     output_directory = native_path(output_value)
     source_value = str(source_repository)
@@ -130,7 +121,7 @@ def prepare(source_value: str, output_value: str) -> None:
         ):
             raise ValueError(
                 f"{patch.name} is not applied to {firefox_value}; "
-                "run setup.py first."
+                "run mercury setup first."
             )
 
     expected_branding = (
@@ -140,7 +131,7 @@ def prepare(source_value: str, output_value: str) -> None:
     if not files_equal(expected_branding, actual_branding):
         raise ValueError(
             "Mercury branding overlay is missing or stale in "
-            f"{firefox_value}; run setup.py first."
+            f"{firefox_value}; run mercury setup first."
         )
 
     mozconfig = firefox_directory / "mozconfig"
@@ -153,7 +144,6 @@ def prepare(source_value: str, output_value: str) -> None:
         )
 
     changesets = firefox_directory / "browser/locales/l10n-changesets.json"
-    locale_manager = mercury_directory / "l10n/locale_manager.py"
     translations = mercury_directory / "l10n/translations.json"
     if not changesets.is_file():
         raise ValueError(
@@ -185,9 +175,7 @@ def prepare(source_value: str, output_value: str) -> None:
     )
     run(
         [
-            sys.executable,
-            str(locale_manager),
-            "apply-translations",
+            *tool_command("l10n", "locales", "apply-translations"),
             "--changesets",
             str(changesets),
             "--workspace",
@@ -208,8 +196,8 @@ def prepare(source_value: str, output_value: str) -> None:
     print(f"export L10NBASEDIR={shlex.quote(prepared_directory)}")
 
 
-def main() -> int:
-    arguments = sys.argv[1:]
+def main(argv=None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
     if arguments in (["--help"], ["-h"]):
         print(HELP, end="")
         return 0
@@ -228,7 +216,3 @@ def main() -> int:
     except KeyboardInterrupt:
         return 130
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

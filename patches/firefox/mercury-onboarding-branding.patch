@@ -1,0 +1,89 @@
+diff --git a/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs b/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs
+--- a/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs
++++ b/browser/components/asrouter/modules/OnboardingMessageProvider.sys.mjs
+@@ -3280,10 +3280,9 @@
+             display: "none",
+           },
+           logo: {
+-            imageURL:
+-              "chrome://activity-stream/content/data/content/assets/splash-logo.svg",
+-            height: "500px",
+-            width: "500px",
++            imageURL: "chrome://branding/content/about-logo.svg",
++            height: "128px",
++            width: "128px",
+             style: {
+               display: "flex",
+               justifyContent: "center",
+diff --git a/browser/components/asrouter/content-src/styles/_multistage.scss b/browser/components/asrouter/content-src/styles/_multistage.scss
+--- a/browser/components/asrouter/content-src/styles/_multistage.scss
++++ b/browser/components/asrouter/content-src/styles/_multistage.scss
+@@ -964,6 +964,22 @@
+     .main-content {
+       border-radius: 0;
+     }
++
++    @media (prefers-reduced-motion: no-preference) {
++      .brand-logo {
++        animation: mercury-splash-pulse 2s cubic-bezier(.5, 0, .5, 1) infinite;
++      }
++    }
++
++    @keyframes mercury-splash-pulse {
++      0%, 100% {
++        transform: scale(.75);
++      }
++
++      50% {
++        transform: scale(1);
++      }
++    }
+   }
+ 
+   .screen {
+diff --git a/browser/components/aboutwelcome/content/aboutwelcome.css b/browser/components/aboutwelcome/content/aboutwelcome.css
+--- a/browser/components/aboutwelcome/content/aboutwelcome.css
++++ b/browser/components/aboutwelcome/content/aboutwelcome.css
+@@ -1922,6 +1922,19 @@
+ .onboardingContainer .screen.TOU_ONBOARDING_LOADING .main-content {
+   border-radius: 0;
+ }
++@media (prefers-reduced-motion: no-preference) {
++  .onboardingContainer .screen.TOU_ONBOARDING_LOADING .brand-logo {
++    animation: mercury-splash-pulse 2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
++  }
++}
++@keyframes mercury-splash-pulse {
++  0%, 100% {
++    transform: scale(0.75);
++  }
++  50% {
++    transform: scale(1);
++  }
++}
+ .onboardingContainer .screen {
+   display: flex;
+   position: relative;
+diff --git a/browser/components/asrouter/content/components/asrouter-newtab-multistage/asrouter-newtab-multistage.css b/browser/components/asrouter/content/components/asrouter-newtab-multistage/asrouter-newtab-multistage.css
+--- a/browser/components/asrouter/content/components/asrouter-newtab-multistage/asrouter-newtab-multistage.css
++++ b/browser/components/asrouter/content/components/asrouter-newtab-multistage/asrouter-newtab-multistage.css
+@@ -1925,6 +1925,19 @@
+ .onboardingContainer .screen.TOU_ONBOARDING_LOADING .main-content {
+   border-radius: 0;
+ }
++@media (prefers-reduced-motion: no-preference) {
++  .onboardingContainer .screen.TOU_ONBOARDING_LOADING .brand-logo {
++    animation: mercury-splash-pulse 2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
++  }
++}
++@keyframes mercury-splash-pulse {
++  0%, 100% {
++    transform: scale(0.75);
++  }
++  50% {
++    transform: scale(1);
++  }
++}
+ .onboardingContainer .screen {
+   display: flex;
+   position: relative;

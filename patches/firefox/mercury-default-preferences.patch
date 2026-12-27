@@ -1,7 +1,8 @@
 diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
+index cf1a2392c553..b79f73ec5b98 100644
 --- a/browser/app/profile/firefox.js
 +++ b/browser/app/profile/firefox.js
-@@ -3648,3 +3648,126 @@ pref("distribution.mozillaonline.ignore", true);
+@@ -3994,3 +3994,123 @@ pref("distribution.mozillaonline.ignore", true);
  #ifdef XP_MACOSX
    pref("browser.macAppMenu.setAsDefaultShown", false);
  #endif
@@ -41,12 +42,10 @@ diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
 +pref("browser.search.serpEventTelemetryCategorization.enabled", false);
 +pref("app.normandy.enabled", false);
 +pref("browser.discovery.enabled", false);
-+pref("browser.discovery.containers.enabled", false);
 +
 +// New Tab and sponsored content. ActivityStream dynamically supplies these
 +// defaults, but preserves defaults registered here by the application.
 +pref("browser.newtabpage.activity-stream.default.sites", "https://addons.mozilla.org,https://www.youtube.com/,https://www.facebook.com/,https://www.wikipedia.org/,https://www.reddit.com/");
-+pref("browser.newtabpage.activity-stream.discoverystream.enabled", false);
 +pref("browser.newtabpage.activity-stream.discoverystream.readTime.enabled", false);
 +pref("browser.newtabpage.activity-stream.feeds.section.highlights", false);
 +pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
@@ -84,13 +83,12 @@ diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
 +pref("layers.acceleration.force-enabled", true);
 +pref("image.jxl.enabled", true);
 +pref("media.eme.enabled", true);
-+pref("layout.css.grid-template-masonry-value.enabled", true);
++pref("layout.css.display-grid-lanes.enabled", true);
 +
 +// Mercury/Betterfox performance defaults retained after comparison with the
 +// Owners audited in StaticPrefList.yaml and all.js.
 +pref("nglayout.initialpaint.delay", 0);
 +pref("nglayout.initialpaint.delay_in_oopif", 0);
-+pref("content.notify.interval", 100000);
 +pref("gfx.canvas.accelerated.cache-size", 512);
 +pref("gfx.content.skia-font-cache-size", 20);
 +pref("media.memory_cache_max_size", 65536);

@@ -1,311 +1,249 @@
 # Releasing Mercury
 
-This guide turns the build and localization workflows into a complete release
-matrix. It describes manually assembled release artifacts; the repository's
-GitHub Actions rebuild derived branding inputs, but do not currently build,
-sign, or publish the full browser matrix.
+This guide covers release selection, artifact assembly, and target-system
+acceptance. For command tutorials, use [CLI.md](CLI.md); for dependencies and
+build-record requirements, use [BUILDING.md](BUILDING.md).
 
-`release.json` is the authoritative source for the Firefox version, Firefox
-commit, and localization commit. Replace a release only after all three inputs,
-the patch manifest, branding resources, and translations have been audited
-together.
+The current GitHub Actions regenerate branding and installer inputs. They do
+not build or publish the browser release matrix. The workflow below assembles
+artifacts locally and leaves publication to the release maintainer.
 
 ## Release model
 
-Build one `en-US` base for every platform and CPU variant. Localization then
-repackages that base without recompiling C++ or Rust, so every localized output
-contains the same native code as its base artifact.
+Build one `en-US` base for each platform/CPU variant being published. The full
+configured release matrix contains **11 base variants**:
 
-Mercury's release mozconfigs have the following PGO policy:
+| Target | CPU variants | Base packages from `mercury package` |
+| --- | --- | --- |
+| Linux x86-64 | SSE3, SSE4, AVX, AVX2 | `.tar.xz` |
+| Linux ARM64 | ARMv8-A with Cortex-A72 tuning | `.tar.xz` |
+| Windows x86-64 | SSE3, SSE4, AVX, AVX2 | Application `.zip` and full `.installer.exe` |
+| macOS Intel | AVX2 | `.dmg` with the cross profile; native format depends on configuration |
+| macOS Apple silicon | Apple M1 baseline | `.dmg` with the cross profile; native format depends on configuration |
 
-| Target | Profiles | Base build | Localized output |
-| --- | --- | --- | --- |
-| Linux x86-64 | SSE3, SSE4, AVX, AVX2 | PGO | Reuses the corresponding PGO binaries |
-| Native Windows x86-64 | SSE3, SSE4, AVX, AVX2 | PGO | Reuses the corresponding PGO binaries |
-| Linux ARM64 | ARMv8-A/Cortex-A72 | LTO, no PGO | Reuses the base binaries |
-| macOS x86-64 and ARM64 | AVX2 or Apple M1 | LTO, no PGO | Reuses the base binaries |
-| Windows MinGW x86-64 | AVX, AVX2 | LTO, no PGO | Reuses the reduced-function base binaries |
+Native and Linux-hosted cross builds are alternative routes for the same
+Windows or macOS variants. Record the selected route; their binaries are not
+assumed to be identical. Debug profiles are development inputs, and no Windows
+ARM64 browser profile is configured. See
+[profile selection](CLI.md#choose-a-build-profile) and
+[runtime requirements](SYSTEM_REQUIREMENTS.md) for exact flags and CPU features.
 
-Debug configs are not release inputs. Native Windows builds are the primary
-Windows release; MinGW builds disable features that are unavailable in the
-selected Firefox MinGW configuration and must be labelled as compatibility
-artifacts.
+All release profiles enable LTO. Native Linux x86-64 and Windows train PGO
+locally; Linux ARM64 and native macOS use LTO without PGO. Windows cross builds
+consume locked official PGO with full cross-language LTO; macOS cross builds
+use architecture-specific official PGO with Thin cross-language LTO. Cross
+builds do not run a local training pass. See
+[optimization policy](BUILDING.md#optimization-and-cpu-profiles).
 
-The PGO profiles are collected from the complete `en-US` browser build.
-`repackage_locales.py` sets `MERCURY_L10N_REPACK=1` so locale changes neither
-rerun PGO nor clobber the compiled base. Running PGO separately for every UI
-language would not produce different native code and is not part of the release
-process.
+Choose either or both localization outputs:
 
-## Isolate variants
+- **English bases plus language packs:** publish the base packages and matching
+  XPIs. Language-pack generation needs a configured target, but no base archive.
+- **Localized applications:** repackage each variant's recorded English base
+  into localized application packages plus XPIs. The native browser binaries
+  are reused; there is no separate C++/Rust build or PGO training per language.
 
-Use a separate Firefox checkout or worktree for each platform/CPU variant.
-Different variants can select the same default object-directory name, and
-changing the active mozconfig may clobber a previous build. Set `MOZ_SRC_DIR`
-before every Mercury command so the target is unambiguous.
+The selected subset of targets, variants, formats, and locales should be stated
+in the release notes. Configured profiles are not evidence that all variants
+have passed a build or runtime validation.
 
-If one checkout must be reused, copy all completed artifacts elsewhere before
-running `version.py`; it deliberately discards tracked and untracked content in
-the Firefox checkout. Then run `setup.py` again with the next profile and
-perform a clean full build. Never reuse binaries from another CPU variant.
+## Freeze inputs and isolate variants
 
-The release profiles are:
+Before building, select an audited Mercury revision and review these inputs
+as one release set:
 
-| Artifact family | `setup.py` profiles |
-| --- | --- |
-| Linux x86-64 | `--sse3`, `--sse4`, `--linux`, `--avx2` |
-| Linux ARM64 | `--arm64` (`--raspi` is an alias) |
-| Native Windows x86-64 | `--win-sse3`, `--win-sse4`, `--win`, `--win-avx2` |
-| Windows MinGW x86-64 | `--cross`, `--cross-avx2` |
-| Native macOS | `--mac`, `--mac-arm` |
-| Cross-built macOS | `--mac-cross`, `--mac-arm-cross` |
+- [release.json](../release.json): Firefox version, source commit, and l10n commit.
+- [Patches and overlays](PATCHES.md): product changes, branding, policies,
+  and generated installer resources.
+- [Build profiles](../mozconfigs/) and the
+  [Windows](../build-config/windows-cross.json) or
+  [macOS](../build-config/macos-cross.json) toolchain locks used by the build.
+- [Localization inputs](LOCALIZATION.md#inputs-and-directories): translation
+  catalog, generator, and patched English references.
 
-Use `setup.py --help` as the authoritative profile list. Confirm the x86 target
-machine with `check_simd.py`; a cross-build host's result does not establish
-target compatibility.
+Use separate Firefox checkouts or worktrees for concurrent variants. Set
+`MOZ_SRC_DIR` explicitly for each command sequence. Windows MSVC and macOS
+cross profiles have separate object directories and can be switched
+sequentially in one checkout; they still share its mozconfig and sources.
+Other profiles may share a default object directory. Do not switch or build
+profiles concurrently in one checkout.
 
-## Prepare localization once
+Keep release staging outside the Firefox checkout and separate each variant's
+files. Switching profiles within the same Firefox revision does not require
+`source sync`. Source cleanup can discard work and artifacts; see
+[GIT_SETUP.md](GIT_SETUP.md#cleanup-scope) before using it.
 
-Prepare at least one pinned Firefox checkout before creating the localization
-workspace because the patched `en-US` messages are part of its integrity
-record:
+Prepare the localization workspace once from the pinned l10n repository and a
+prepared Firefox checkout, then set `L10NBASEDIR`. The workspace can be reused
+for the same release across variants whose localization inputs match.
+Recreate it when its controlled inputs change, following
+[LOCALIZATION.md](LOCALIZATION.md#resume-and-changed-inputs).
 
-```bash
-export MOZ_SRC_DIR=/path/to/firefox-linux-avx
-./setup.py --linux --check
-./setup.py --linux
-./prepare_l10n.py /path/to/firefox-l10n /tmp/mercury-l10n
-export L10NBASEDIR=/tmp/mercury-l10n
-```
+## Build and stage English bases
 
-The source localization repository is not modified. The resulting workspace
-can be reused by other checkouts for the same pinned Mercury release, but must
-be recreated after changing the Firefox/l10n revisions, localization generator,
-translation catalog, or patched reference messages.
+Prepare the host and, where applicable, deploy the locked cross tools first:
+[Windows](WINDOWS_CROSS.md) or [macOS](MACOS_CROSS.md). A successful tool
+check or configure run does not replace compilation and packaging.
 
-On native Windows PowerShell:
-
-```powershell
-$env:MOZ_SRC_DIR = 'C:\build\firefox-win-avx'
-py -3 setup.py --win --check
-py -3 setup.py --win
-py -3 prepare_l10n.py 'C:\src\firefox-l10n' `
-  "$env:TEMP\mercury-l10n"
-$env:L10NBASEDIR = "$env:TEMP\mercury-l10n"
-```
-
-## Build the base matrix
-
-For each isolated checkout, select exactly one profile. Run the non-mutating
-preflight with that profile before preparing the checkout, then perform a
-complete build and native package. This example selects Linux AVX; substitute
-the appropriate profile for other variants:
+For each variant, run preparation, build, and packaging through the wrappers.
+For example, Linux AVX, from the Mercury repository root in Bash:
 
 ```bash
 export MOZ_SRC_DIR=/path/to/firefox-linux-avx
-./setup.py --linux --check
-./setup.py --linux
-./build.py
-./package.py
+./mercury setup --linux --check
+./mercury setup --linux
+./mercury build
+./mercury package
 ```
 
-`build.py` invokes Firefox's native build, including the two-pass PGO workflow
-when the selected mozconfig sets `MOZ_PGO=1`. `package.py` invokes `mach
-package` and prints the exact output paths. Copy those outputs to a staging
-directory before preparing another variant.
+Substitute the chosen profile for **both** setup commands. Native Windows
+uses `py -3 mercury`; see [command invocation](CLI.md#run-commands-and-get-help).
+The setup check validates preparation inputs; it does not certify a completed
+build or usable cross toolchain.
 
-The native base outputs are:
+A successful build writes `mercury-build.json` in its object directory.
+Packaging requires a matching record, verifies the embedded product identity
+and native binaries, and writes `<package>.mercury.json` beside each package.
+Preserve the build record for release records and copy each package **with its
+sidecar** into the appropriate staging directory.
 
-| Target | `package.py` output |
+Use the exact output paths printed by `mercury package`; unrelated files in
+`dist/` are not release packages. Native package names may omit the CPU variant.
+Use a distinct `MOZ_SIMPLE_PACKAGE_NAME` when packaging, or retain separate
+variant directories. If renaming a base archive, rename its sidecar to
+`<new-package-name>.mercury.json` too, without editing its recorded contents.
+Never change a file extension to claim a different package format.
+
+Both macOS cross profiles explicitly create DMGs. Native developer builds may
+produce TARs; configure actual DMG packaging if a release requires DMGs. The
+current workflow omits Windows certificate signing and macOS Developer ID
+signing/notarization. Preserve any technically required macOS ad-hoc signing
+and verify launch behavior on the target OS.
+
+## Generate localization outputs
+
+Keep `MOZ_SRC_DIR` on the matching variant and `L10NBASEDIR` on the prepared
+workspace. `--platform` describes the **target**, not the host. Use an explicit
+destination outside the source tree for each variant and output mode.
+
+For full localized applications, pass the staged English base:
+
+```bash
+./mercury l10n repack --platform linux --all-locales \
+  --package /path/to/staging/base/linux-x86_64-avx/mercury-base.tar.xz \
+  --dest /path/to/staging/localized/linux-x86_64-avx
+```
+
+The base and its sidecar must match the selected source, target, and CPU
+profile. Windows requires the application ZIP, not the EXE. Keep bases outside
+localization staging/output directories; inputs overlapping fixed
+`dist/target.*` outputs are rejected. Full repacks produce the platform's
+application formats listed above plus an XPI for each selected external locale.
+
+For language packs without localized application archives:
+
+```bash
+./mercury l10n repack --platform linux --all-locales --langpacks-only \
+  --dest /path/to/staging/langpacks/linux-x86_64
+```
+
+Use the corresponding configured targets for Windows and macOS. A language
+pack can be shared across CPU tuning variants of the same release, platform,
+and architecture. Generate separately for other platform/architecture pairs;
+compare XPI hashes and validate those targets before deduplicating. macOS uses
+`ja-JP-mac` where Linux and Windows use `ja`. XPI basenames contain version and
+locale but no target tag, so keep separate output trees until sharing is verified.
+
+Use `--locales` or `--locales-file` for a subset. `--all-locales` selects the
+supported external locales for the target and excludes `en-US`.
+`MERCURY_L10N_REPACK` is managed by the wrapper's child processes; do not export
+it for base builds.
+
+Require a zero exit status, the successful final summary, and
+`# overall=success` in `localization-manifest.tsv`. Manifest progress alone does
+not prove that XPIs or application packages exist. Preserve the complete output
+tree and its records. On interruption, repeat the same command with `--resume`;
+full repacks still require the original base and sidecar. Changed inputs need
+a new destination. See [LOCALIZATION.md](LOCALIZATION.md) for validation,
+resume rules, and the optional multi-locale route.
+
+The localization manifest distinguishes reviewed Mercury messages from machine
+drafts; this status does not apply to all Mozilla translations in the package.
+Publish that manifest with localization artifacts and describe draft status
+accurately in the release notes.
+
+## Optional Debian and portable formats
+
+These commands wrap already compiled packages. Select the matching source and
+profile with `MOZ_SRC_DIR`; conversion does not change the CPU baseline.
+
+| Format | Producer and inputs | Output records |
+| --- | --- | --- |
+| Debian `.deb` | `mercury deb`: recorded Linux en-US archive plus a prepared `L10NBASEDIR` for desktop translations | The wrapper does not generate a new package sidecar; retain the input records and validate/checksum the DEB separately. |
+| Linux portable `.zip` | `mercury portable`: recorded Linux application TAR | A new `.mercury.json` sidecar |
+| Windows portable `.zip` | `mercury portable`: recorded Windows application ZIP | A new `.mercury.json` sidecar |
+
+Portable conversion accepts either an English base with its sidecar or a
+validated localized archive with its parent localization records. It does not
+accept EXE installers, DMGs, or Debian packages. The output includes a launcher
+and creates a separate `USER_DATA` directory on first use.
+
+Debian architecture is detected from the packaged ELF binaries; a conflicting
+`DEB_ARCH` is rejected. CPU variants use the same Debian package identity and
+are alternatives, not parallel installations. Use distinct output filenames.
+Commands and dependencies are in
+[additional package formats](CLI.md#find-packages-and-create-additional-formats)
+and [BUILDING.md](BUILDING.md#prerequisites).
+
+## Keep release records
+
+| Artifact set | Records to retain |
 | --- | --- |
-| Linux | Firefox-native `.tar.xz` application archive |
-| Windows | Application `.zip` and full installer `.exe` |
-| macOS | Application `.dmg` in a fully configured packaging environment |
+| English bases | Each `<package>.mercury.json` plus the corresponding `mercury-build.json` |
+| Localization batches | `mercury-inputs.json`, `.mercury-repackage.json`, `localization-manifest.tsv`, and `SHA256SUMS`, together with the locale directories |
+| Portable packages | Each output's `.mercury.json`, retaining the original package records |
+| Debian packages | The input archive and provenance, packaging parameters, and output checksums |
 
-Do not rename a macOS localization TAR to DMG. Release DMGs require the native
-packaging path or a fully configured cross-packaging environment, followed by
-the applicable signing and notarization process.
+Keep localization directory structure and filenames intact when archiving a
+batch, including the hidden `.mercury-repackage.json` file. Its records refer
+to specific artifacts; collecting only the visible XPIs loses resume and
+conversion metadata. Language-pack names can collide between target batches,
+so do not flatten unverified outputs into one directory.
 
-### Linux and Debian
+Local records and hashes provide traceability, not signer authentication or
+runtime acceptance. Missing or stale records must be regenerated through the
+appropriate wrappers. See
+[build records and input changes](BUILDING.md#build-records-and-input-changes)
+for changes that require rebuilding, repackaging, or a new localization run.
 
-Repeat the base commands with `--sse3`, `--sse4`, `--linux`, `--avx2`, and
-`--arm64`. Each run produces its own native Linux archive. The current release
-format is `.tar.xz`; the legacy Linux ZIP format is not produced by
-`package.py`.
+## Validate and publish
 
-Create a Debian package from each exact archive and name the output so its CPU
-variant is visible:
+Before uploading the selected release artifacts:
 
-```bash
-VERSION="$(python3 -c \
-  'from release_config import FIREFOX_VERSION; print(FIREFOX_VERSION)')"
-./make_deb.py /path/to/mercury-linux-avx.tar.xz \
-  -o "/path/to/release/mercury-browser_${VERSION}_AVX.deb"
-```
+1. Match release pins, source changes, CPU profiles, toolchain locks, build
+   records, and package sidecars to the audited Mercury revision. Keep English
+   bases separate from localized outputs.
+2. Check the requested artifact matrix and localization manifests for missing
+   or incomplete outputs. Verify checksums against the files actually staged.
+3. Install and launch each published variant and package family on its target
+   OS and compatible CPU. `mercury check-simd --profile PROFILE` checks the x86
+   machine on which it runs; a cross-build host's result does not validate the
+   target. ARM64 needs target-system checks too.
+4. Check fresh and existing profiles, locale switching and restart, About and
+   network-error pages, and package-specific behavior. For Debian, check desktop
+   entries and the temporary-profile action; for portable ZIPs, check the
+   launcher and separate user-data directory.
+5. Inspect the actual signing state and record target-OS launch results. State
+   the absence of certificate signing and notarization accurately; payload
+   inspection with `7zz`/`7z` does not certify these properties.
+6. Generate and publish checksums for all final uploaded packages and metadata.
+   Localization `SHA256SUMS` files cover their own batch artifacts, not the
+   entire release. Include provenance sidecars and localization review status.
+7. Tag the audited Mercury commit and publish the selected artifacts with notes
+   describing variants, minimum requirements, validation results, and known
+   limitations. Uploading and release publication are manual steps in the
+   current workflow.
 
-`make_deb.py` requires the prepared `L10NBASEDIR`, reads the packaged ELF
-architecture, and rejects a conflicting `DEB_ARCH`. Repeat it for SSE3, SSE4,
-AVX2, and ARM64. The CPU label is an artifact filename convention; all variants
-use the same Mercury Debian package identity and must not be installed
-simultaneously.
-
-### Native Windows
-
-Use a separate native Windows checkout for each primary release profile:
-
-```powershell
-$env:MOZ_SRC_DIR = 'C:\build\firefox-win-avx'
-py -3 setup.py --win --check
-py -3 setup.py --win
-py -3 build.py
-py -3 package.py
-```
-
-Repeat with `--win-sse3`, `--win-sse4`, and `--win-avx2`. Preserve both the ZIP
-and full installer generated for every profile. Mercury does not configure a
-Windows ARM64 browser build; the checked-in ARM64 7-Zip SFX stub is only an
-installer build input.
-
-### macOS
-
-Build the Intel and Apple silicon bases separately:
-
-```bash
-export MOZ_SRC_DIR=/path/to/firefox-macos-x64
-./setup.py --mac --check
-./setup.py --mac
-./build.py
-./package.py
-```
-
-Use `--mac-arm` for Apple silicon. The cross profiles require a compatible
-Apple SDK supplied outside the repository. Current native and cross macOS
-mozconfigs use LTO but not PGO.
-
-## Repackage localized artifacts
-
-Run the batch wrapper after the corresponding `en-US` base has been built and
-packaged:
-
-```bash
-export MOZ_SRC_DIR=/path/to/firefox-linux-avx
-export L10NBASEDIR=/tmp/mercury-l10n
-export MERCURY_PACKAGE="$MOZ_SRC_DIR/obj-x86_64-pc-linux-gnu/dist/mercury-<version>.en-US.linux-x86_64.tar.xz"
-./repackage_locales.py --platform linux \
-  --all-locales \
-  --package "$MERCURY_PACKAGE" \
-  --dest /path/to/release/localized/linux-avx
-```
-
-Use `windows` or `macos` for those targets. The platform describes the target
-binaries, not the build host. Run the wrapper separately for every CPU variant
-whose localized application packages will be published. The local `en-US`
-package is mandatory: Firefox's repackager uses it as the binary base instead
-of fetching an upstream Mozilla CI artifact.
-
-Use `--locales ...` or `--locales-file FILE` instead of `--all-locales` for a
-smaller release set. Add `--resume` after interruption to validate and skip
-complete locales already in the destination.
-
-For an English-base-plus-language-packs release, omit localized application
-archives and run one language-pack-only batch per platform family:
-
-```bash
-./repackage_locales.py --platform linux \
-  --all-locales \
-  --langpacks-only \
-  --dest /path/to/release/langpacks/linux
-```
-
-Repeat from configured Windows and macOS object directories. These targets
-package localized resources but do not rebuild browser native code. A pack is
-shared by every CPU profile on its platform. Compare XPI SHA-256 values before
-deduplicating across platforms; macOS also uses `ja-JP-mac` instead of `ja`.
-
-The wrapper verifies Mercury's translation and patch inputs, restores the
-object directory to `en-US`, assigns stable version/locale/target names, and
-writes `SHA256SUMS` plus `localization-manifest.tsv`. It requires the following
-Firefox-native inputs before renaming:
-
-| Target | Verified localized outputs |
-| --- | --- |
-| Linux | `target.tar.xz`, `target.langpack.xpi` |
-| Windows | `target.zip`, `target.installer.exe`, `target.langpack.xpi` |
-| macOS | `target.tar` or `target.dmg`, `target.langpack.xpi` |
-
-The XPI contains no CPU-specific native code, so one validated XPI for a locale
-and Mercury version can be shared by SSE3, SSE4, AVX, and AVX2 artifacts. It
-must still be tested on every target operating system, and macOS uses
-`ja-JP-mac` where Linux and Windows use `ja`.
-
-Mercury-owned `zh-CN` and `zh-TW` strings are reviewed; other current
-Mercury-owned translations are explicitly recorded as machine drafts. Mozilla's
-remaining translations are preserved. Publish `localization-manifest.tsv`
-beside any draft localization artifacts and never label a machine draft as a
-human-reviewed translation.
-
-Separate localized packages plus shared XPIs are the recommended release
-model. A single package containing every platform locale is optional; follow
-the `package-multi-locale` procedure in [LOCALIZATION.md](LOCALIZATION.md).
-
-## Optional portable packages
-
-Portable packages wrap native package outputs without recompiling Mercury:
-
-```bash
-./make_portable.py /path/to/mercury-linux.tar.xz \
-  -o /path/to/release/mercury_VERSION_linux_VARIANT.zip
-./make_portable.py /path/to/mercury-windows.zip \
-  -o /path/to/release/mercury-windows.portable.zip
-```
-
-Portable packaging is supported only for Linux application TARs and Windows
-application ZIPs. The Linux producer creates the historical Mercury ZIP layout:
-one directory named after the output archive containing `MERCURY_PORTABLE` and
-`mercury/`. It preserves executable modes and symbolic links from the native
-TAR. It is not used for DMG, installer, or Debian artifacts.
-
-## Mapping the v129.0.2 release
-
-The historical [v129.0.2 GitHub release](https://github.com/Alex313031/Mercury/releases/tag/v.129.0.2)
-showed 22 assets: 20 uploaded build artifacts plus GitHub's automatically
-generated source ZIP and source TAR.GZ. Its uploaded matrix maps to the current
-workflow as follows:
-
-| v129.0.2 artifact group | Count | Current producer |
-| --- | ---: | --- |
-| Linux ARM64/SSE3/SSE4/AVX/AVX2 ZIP | 5 | `make_portable.py` from each native TAR |
-| Linux ARM64/SSE3/SSE4/AVX/AVX2 DEB | 5 | `make_deb.py` from each matching native archive |
-| Windows SSE3/SSE4/AVX/AVX2 ZIP | 4 | Native Windows `package.py` |
-| Windows SSE3/SSE4/AVX/AVX2 installer | 4 | Native Windows `package.py` |
-| macOS x64/ARM64 DMG | 2 | Native or fully configured cross macOS `package.py` |
-| Source ZIP/TAR.GZ | 2 | GitHub automatically generates them from the release tag |
-
-Firefox's current native Linux TAR.XZ remains the canonical input for Mercury's
-Debian, portable, and localization workflows. Publish the native TAR.XZ when
-useful, and use `make_portable.py` to reproduce the established Linux ZIP asset
-family without recompiling the browser.
-
-## Release validation
-
-Before publishing:
-
-1. verify `release.json`, `patches/manifest.json`, and the l10n workspace pins;
-2. retain the `en-US` base separately from every localized output;
-3. confirm the CPU label matches the selected mozconfig and run
-   `check_simd.py` on representative x86 target hardware;
-4. require a successful `localization-manifest.tsv` for localized artifacts;
-5. install and launch every archive/installer/package family on its target OS;
-6. test locale switching, restart, About, network errors, and the temporary
-   profile desktop action;
-7. sign Windows and macOS binaries with the intended release identities and
-   notarize macOS applications where required;
-8. validate those signatures independently—the localization wrapper's PE/DMG
-   structure checks do not authenticate a signer;
-9. generate and publish cryptographic checksums for every uploaded artifact;
-10. create the Git tag only from the audited Mercury commit, then let GitHub
-    generate its two source archives from that tag.
-
-This repository does not currently automate browser signing, notarization, or
-release upload. Treat unsigned local packages as test artifacts, not official
-release binaries.
+A successful build, package check, or localization manifest is one validation
+stage. Record target-system acceptance separately; do not report unexecuted
+checks as passed.

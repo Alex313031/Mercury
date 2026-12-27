@@ -7,27 +7,28 @@
 import subprocess
 import sys
 
-from bootstrap import mach_command, run
-from firefox_build import configured_checkout
+from .common import mach_command, run
+from .firefox_build import build_environment, completed_build, configured_checkout
 
 
 HELP = """Run Mercury in development mode.
 
-Usage: ./run.py
+Usage: ./mercury run
 
 Environment variables:
-  MOZ_SRC_DIR  Firefox checkout prepared by setup.py
+  MOZ_SRC_DIR  Firefox checkout prepared by mercury setup
 """
 
 
 def run_mercury() -> None:
     source_directory = configured_checkout()
+    completed_build(source_directory, build_environment(source_directory))
     print("Running Mercury in development mode...", flush=True)
     run(mach_command(["run"]), cwd=source_directory)
 
 
-def main() -> int:
-    arguments = sys.argv[1:]
+def main(argv=None) -> int:
+    arguments = sys.argv[1:] if argv is None else argv
     if arguments in (["-h"], ["--help"]):
         print(HELP, end="")
         return 0
@@ -47,7 +48,3 @@ def main() -> int:
     except KeyboardInterrupt:
         return 130
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

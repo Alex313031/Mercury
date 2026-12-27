@@ -14,19 +14,20 @@ import tarfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from bootstrap import (
+from . import REPOSITORY_ROOT
+from .common import (
+    tool_command,
     default_source_directory,
     mach_command,
     native_path,
     run,
     target_platform,
 )
-from prepare_l10n import command_succeeds, required_output
-from release_config import FIREFOX_COMMIT, FIREFOX_VERSION, patches_for_role
+from .firefox_build import build_inputs, configured_checkout, configured_target
+from .package_identity import validate_base_package
 
 
 PACKAGE_NAME = "mercury-browser"
-DEBIAN_REPACKAGE_PATCHES = patches_for_role("debian-repackage")
 INSTALL_PATH = "usr/lib/mercury"
 SUPPORTED_SUFFIXES = (".tar.xz", ".tar.bz2", ".tar.gz")
 REQUIRED_COMMANDS = ("dh", "dpkg-buildpackage", "dpkg-deb", "git")
@@ -34,19 +35,18 @@ SAFE_ARCHIVE_ROOT = re.compile(r"^[A-Za-z0-9._+-]+$")
 ARCHITECTURES = {
     "amd64": ("x86_64", "amd64"),
     "x86_64": ("x86_64", "amd64"),
-    "i386": ("x86", "i386"),
-    "x86": ("x86", "i386"),
     "arm64": ("aarch64", "arm64"),
     "aarch64": ("aarch64", "arm64"),
 }
-ELF_MACHINES = {3: "i386", 62: "amd64", 183: "arm64"}
 
 HELP = """Build a Debian package with Firefox's `mach repackage deb` workflow.
 
-Usage: ./make_deb.py [options] [archive]
+Usage: ./mercury deb [options] [archive]
 
 Archives produced by `./mach package` in .tar.xz, .tar.bz2, or .tar.gz
-format are supported. If archive is omitted, the script searches this
+format from the current pinned en-US build are supported. The matching
+.mercury.json provenance record from mercury package is required.
+If archive is omitted, the script searches this
 repository and $MOZ_SRC_DIR/obj-*/dist/ for exactly one Mercury archive.
 
 Options:
@@ -54,9 +54,9 @@ Options:
   -h, --help         Show this help
 
 Environment variables:
-  MOZ_SRC_DIR       Firefox checkout prepared by setup.py
-  L10NBASEDIR       Workspace created by prepare_l10n.py (required)
-  DEB_ARCH          Target architecture: amd64, i386, arm64, x86_64, x86,
+  MOZ_SRC_DIR       Firefox checkout prepared by mercury setup
+  L10NBASEDIR       Workspace created by mercury l10n prepare (required)
+  DEB_ARCH          Target architecture: amd64, arm64, x86_64,
                     or aarch64 (default: detected from the archive)
   DEB_BUILD_NUMBER  Debian build number (default: 1)
 """
@@ -98,54 +98,10 @@ def parse_arguments(arguments: List[str]) -> Tuple[Optional[str], Optional[str]]
 
 
 def validate_firefox_checkout(script_directory: Path, source_value: str) -> Path:
-    source_directory = native_path(source_value)
-    mach = source_directory / "mach"
-    if (
-        not mach.is_file()
-        or not os.access(str(mach), os.X_OK)
-        or not command_succeeds(
-            [
-                "git",
-                "-C",
-                str(source_directory),
-                "rev-parse",
-                "--is-inside-work-tree",
-            ]
-        )
-    ):
-        raise ValueError(
-            f"Firefox checkout not found at {source_value}. "
-            "Run ./bootstrap.py and ./setup.py first."
-        )
-
-    source_directory = source_directory.resolve()
-    if required_output(
-        ["git", "-C", str(source_directory), "rev-parse", "HEAD"]
-    ) != FIREFOX_COMMIT:
-        raise ValueError(
-            f"Firefox checkout is not at the pinned Firefox {FIREFOX_VERSION} commit."
-        )
-
-    template_directory = script_directory / "packaging/debian"
-    if not (template_directory / "control.in").is_file():
-        raise ValueError(f"Debian templates not found at {template_directory}.")
-
-    for patch in DEBIAN_REPACKAGE_PATCHES:
-        if not command_succeeds(
-            [
-                "git",
-                "-C",
-                str(source_directory),
-                "apply",
-                "--reverse",
-                "--check",
-                str(patch),
-            ]
-        ):
-            raise ValueError(
-                f"{patch.name} is not applied to {source_directory}; "
-                "run setup.py first."
-            )
+    os.environ['MOZ_SRC_DIR'] = source_value
+    source_directory = configured_checkout()
+    if not (script_directory / 'packaging/debian/control.in').is_file():
+        raise ValueError('Mercury Debian templates are missing.')
     return source_directory
 
 
@@ -155,16 +111,14 @@ def validate_l10n_workspace(
     workspace_value = os.environ.get("L10NBASEDIR")
     if not workspace_value or not native_path(workspace_value).is_dir():
         raise ValueError(
-            "L10NBASEDIR must point to a workspace created by prepare_l10n.py."
+            "L10NBASEDIR must point to a workspace created by mercury l10n prepare."
         )
     workspace = native_path(workspace_value).resolve()
     os.environ["L10NBASEDIR"] = str(workspace)
 
     run(
         [
-            sys.executable,
-            str(script_directory / "l10n/locale_manager.py"),
-            "validate-workspace",
+            *tool_command("l10n", "locales", "validate-workspace"),
             "--changesets",
             str(source_directory / "browser/locales/l10n-changesets.json"),
             "--workspace",
@@ -209,101 +163,19 @@ def resolve_archive(
     return archive.parent.resolve() / archive.name
 
 
-def application_version(content: bytes) -> str:
-    in_application = False
-    for line in content.decode("utf-8", errors="replace").splitlines():
-        if line == "[App]":
-            in_application = True
-            continue
-        if line.startswith("["):
-            in_application = False
-        if in_application and line.startswith("Version="):
-            return line.removeprefix("Version=")
-    return ""
-
-
-def elf_architecture(content: bytes, binary_member: str) -> str:
-    if (
-        len(content) < 20
-        or content[:4] != b"\x7fELF"
-        or content[5] not in {1, 2}
-    ):
-        raise ValueError(
-            f"Mercury executable is not a readable ELF file: {binary_member}"
-        )
-    byte_order = "little" if content[5] == 1 else "big"
-    machine = int.from_bytes(content[18:20], byte_order)
-    try:
-        return ELF_MACHINES[machine]
-    except KeyError as error:
-        raise ValueError(
-            "Unsupported or unreadable Mercury ELF architecture: unknown"
-        ) from error
-
-
-def inspect_archive(archive: Path) -> Tuple[str, str]:
+def validate_archive_layout(archive: Path) -> None:
+    """Debian's repackager requires a safe, single top-level application root."""
     try:
         with tarfile.open(archive, mode="r|*") as package:
-            application_members = []
-            binary_members = {}
-            for member in package:
-                if re.fullmatch(r"[^/]+/application\.ini", member.name):
-                    stream = package.extractfile(member)
-                    if stream is None:
-                        content = b""
-                    else:
-                        with stream:
-                            content = stream.read()
-                    application_members.append((member.name, content))
-
-                binary_match = re.fullmatch(r"([^/]+)/mercury", member.name)
-                if binary_match:
-                    content = None
-                    if member.isfile():
-                        stream = package.extractfile(member)
-                        if stream is not None:
-                            with stream:
-                                content = stream.read(20)
-                    binary_members[binary_match.group(1)] = (member, content)
-
-            if len(application_members) != 1:
-                raise ValueError(
-                    f"Expected one top-level application.ini in {archive}, "
-                    f"found {len(application_members)}."
-                )
-            application_name, application_content = application_members[0]
-            version = application_version(application_content)
-            if not version:
-                raise ValueError(
-                    "Could not read the Mercury version from "
-                    f"{application_name}."
-                )
-
-            archive_root = application_name.split("/", 1)[0]
-            if (
-                SAFE_ARCHIVE_ROOT.fullmatch(archive_root) is None
-                or archive_root in {".", ".."}
-            ):
-                raise ValueError(
-                    f"Unsafe top-level archive directory: {archive_root}"
-                )
-            binary_name = f"{archive_root}/mercury"
-            binary_result = binary_members.get(archive_root)
-            if binary_result is None:
-                raise ValueError(
-                    f"Mercury executable not found in archive: {binary_name}"
-                )
-            binary_member, binary_content = binary_result
-            if not binary_member.isfile() or binary_content is None:
-                raise ValueError(
-                    f"Mercury executable is not a readable ELF file: {binary_name}"
-                )
-            detected_architecture = elf_architecture(binary_content, binary_name)
+            applications = [member for member in package
+                            if re.fullmatch(r"[^/]+/application\.ini", member.name)]
+        if len(applications) != 1 or not applications[0].isfile():
+            raise ValueError(f'Expected one regular top-level application.ini in {archive}.')
+        root = applications[0].name.split('/', 1)[0]
+        if SAFE_ARCHIVE_ROOT.fullmatch(root) is None or root in {'.', '..'}:
+            raise ValueError(f'Unsafe top-level archive directory: {root}')
     except (EOFError, OSError, tarfile.TarError) as error:
-        raise ValueError(
-            f"Unable to read Mercury archive: {archive}: {error}"
-        ) from error
-    return version, detected_architecture
+        raise ValueError(f'Unable to read Mercury archive: {archive}: {error}') from error
 
 
 def architecture_options(detected_architecture: str) -> Tuple[str, str]:
@@ -325,7 +197,7 @@ def architecture_options(detected_architecture: str) -> Tuple[str, str]:
 
 
 def build_package(archive_value: Optional[str], output_value: Optional[str]) -> None:
-    script_directory = Path(__file__).resolve().parent
+    script_directory = REPOSITORY_ROOT
     template_directory = script_directory / "packaging/debian"
     source_value = os.environ.get("MOZ_SRC_DIR") or default_source_directory(
         target_platform([])
@@ -338,7 +210,15 @@ def build_package(archive_value: Optional[str], output_value: Optional[str]) -> 
     source_directory = validate_firefox_checkout(script_directory, source_value)
     validate_l10n_workspace(script_directory, source_directory)
     archive = resolve_archive(archive_value, script_directory, source_directory)
-    version, detected_architecture = inspect_archive(archive)
+    platform, tag = configured_target(source_directory)
+    if platform != 'linux':
+        raise ValueError('Debian packaging requires a Linux profile.')
+    base = validate_base_package(archive, 'linux', tag, build_inputs(source_directory))
+    validate_archive_layout(archive)
+    version = base['identity']['version']
+    detected_architecture = {'x86_64': 'amd64', 'aarch64': 'arm64'}[
+        base['identity']['architecture']
+    ]
     mach_architecture, debian_architecture = architecture_options(
         detected_architecture
     )
@@ -394,9 +274,10 @@ def build_package(archive_value: Optional[str], output_value: Optional[str]) -> 
     print(f"Install it with: sudo dpkg -i {quoted_output}")
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
     try:
-        archive, output = parse_arguments(sys.argv[1:])
+        archive, output = parse_arguments(argv)
     except HelpRequested:
         print(HELP, end="")
         return 0
@@ -419,7 +300,3 @@ def main() -> int:
     except KeyboardInterrupt:
         return 130
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

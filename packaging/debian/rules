@@ -10,5 +10,9 @@ override_dh_install:
 	dh_install
 	install -m 0755 debian/mercury-launcher debian/mercury-browser/usr/bin/mercury-browser
 
+# Preserve the binaries from the validated browser archive.
+override_dh_dwz:
+	:
+
 override_dh_strip:
 	:

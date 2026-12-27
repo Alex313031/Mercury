@@ -8,6 +8,7 @@ import copy
 import os
 import posixpath
 import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -16,12 +17,18 @@ import zipfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
-from bootstrap import native_path
+from . import REPOSITORY_ROOT
+from .common import native_path
+from .firefox_build import (
+    build_inputs, configured_checkout, configured_target, packaging_inputs,
+    sha256_file, write_json,
+)
+from .package_identity import inspect_package, receipt_path, validate_base_package
 
 
 HELP = """Create a Mercury portable package from Firefox's native package output.
 
-Usage: ./make_portable.py [options] ARCHIVE
+Usage: ./mercury portable [options] ARCHIVE
 
 Supported inputs:
   .tar.xz, .tar.bz2, .tar.gz  Linux package produced by `mach package`
@@ -31,6 +38,11 @@ The input must contain one top-level `mercury/` directory. The portable
 launcher and its USER_DATA profile directory live beside that directory.
 Linux output is a ZIP with a single directory named after the output file,
 matching Mercury's historical release layout.
+The source checkout selected by MOZ_SRC_DIR must match the package's profile
+and build inputs. An en-US input requires its mercury package .mercury.json sidecar.
+A localized input must remain in its published locale directory with the
+parent mercury-inputs.json and .mercury-repackage.json records. Historical or
+unrecorded packages are rejected. The output receives a .mercury.json sidecar.
 
 Options:
   -o, --output FILE  Write the portable package to FILE
@@ -379,35 +391,73 @@ def create_windows_portable(archive: Path, output: Path, launcher: Path) -> None
 
 
 def create_portable(archive_value: str, output_value: Optional[str]) -> None:
-    script_directory = Path(__file__).resolve().parent
+    script_directory = REPOSITORY_ROOT
     archive = resolve_archive(archive_value)
     platform, stem, suffix = archive_options(archive)
     output = resolve_output(output_value, script_directory, stem, suffix)
-    if platform == "linux" and output.suffix.lower() != ".zip":
-        raise ValueError("Linux portable output must use the .zip extension.")
+    if output.suffix.lower() != ".zip":
+        raise ValueError("Portable output must use the .zip extension.")
     if output == archive:
         raise ValueError("Output must not overwrite the input archive.")
-    if output.exists():
-        raise ValueError(f"Output already exists: {output}")
+    record = receipt_path(output)
+    for path in (output, record):
+        if path.exists() or path.is_symlink():
+            raise ValueError(f"Output already exists: {path}")
+    source_directory = configured_checkout()
+    selected_platform, tag = configured_target(source_directory)
+    if selected_platform != platform:
+        raise ValueError('Portable input format differs from the selected build platform.')
+    inputs = build_inputs(source_directory)
 
-    if platform == "linux":
-        create_linux_portable(
-            archive,
-            output,
-            script_directory / "packaging/portable/linux/MERCURY_PORTABLE.sh",
-        )
+    def validated_source():
+        receipt = receipt_path(archive)
+        if receipt.exists() or receipt.is_symlink():
+            return validate_base_package(archive, platform, tag, inputs)
+        from .l10n.artifact_manager import validate_published_package
+
+        return validate_published_package(archive, platform, tag, inputs)
+
+    source = validated_source()
+    packaging = packaging_inputs()
+    if platform == 'linux':
+        converter = create_linux_portable
+        launcher = script_directory / 'packaging/portable/linux/MERCURY_PORTABLE.sh'
     else:
-        create_windows_portable(
-            archive,
-            output,
-            script_directory / "packaging/portable/windows/MERCURY.BAT",
-        )
-    print(f"Portable package created: {output}")
+        converter = create_windows_portable
+        launcher = script_directory / 'packaging/portable/windows/MERCURY.BAT'
+    launcher_digest = sha256_file(launcher)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=f'.{output.name}.', dir=output.parent) as directory:
+        staged = Path(directory) / output.name
+        converter(archive, staged, launcher)
+        identity = inspect_package(staged, platform, locale=source['identity']['locale'],
+                                   architecture=source['identity']['architecture'])
+        if identity != source['identity']:
+            raise ValueError('Portable conversion changed the browser identity or native binaries.')
+        if (validated_source() != source or build_inputs(source_directory) != inputs
+                or packaging_inputs() != packaging or sha256_file(launcher) != launcher_digest):
+            raise ValueError('Portable source or packaging inputs changed during conversion.')
+        write_json(receipt_path(staged), {
+            'schemaVersion': 1, 'kind': 'portable-package', 'identity': identity,
+            'sha256': sha256_file(staged), 'sourcePackage': source,
+            'packagingInputs': packaging, 'launcherSha256': launcher_digest,
+        })
+        for path in (output, record):
+            if path.exists() or path.is_symlink():
+                raise ValueError(f'Output appeared during conversion: {path}')
+        receipt_path(staged).replace(record)
+        try:
+            staged.replace(output)
+        except BaseException:
+            record.unlink(missing_ok=True)
+            raise
+    print(f"Verified portable package and provenance: {output}")
 
 
-def main() -> int:
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
     try:
-        archive, output = parse_arguments(sys.argv[1:])
+        archive, output = parse_arguments(argv)
     except HelpRequested:
         print(HELP, end="")
         return 0
@@ -419,13 +469,11 @@ def main() -> int:
 
     try:
         create_portable(archive, output)
+    except subprocess.CalledProcessError as error:
+        return error.returncode or 1
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

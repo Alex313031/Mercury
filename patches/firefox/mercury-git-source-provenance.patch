@@ -1,30 +1,37 @@
-diff --git a/build/variables.py b/build/variables.py
---- a/build/variables.py
-+++ b/build/variables.py
-@@ -37,6 +37,16 @@ def get_program_output(*command):
-             )
-     except Exception:
-         return ""
-+
-+
+diff --git a/python/mozbuild/mozbuild/controller/building.py b/python/mozbuild/mozbuild/controller/building.py
+index 825decd3160d..e18a03d460b3 100644
+--- a/python/mozbuild/mozbuild/controller/building.py
++++ b/python/mozbuild/mozbuild/controller/building.py
+@@ -1326,6 +1326,21 @@ def get_info_from_sourcestamp(sourcestamp_path):
+     return None, None
+
+
 +def get_git_info(workdir):
-+    repo = get_program_output("git", "-C", workdir, "remote", "get-url", "origin").strip()
++    try:
++        repo = subprocess.check_output(
++            ["git", "-C", workdir, "remote", "get-url", "origin"], text=True
++        ).strip()
++        changeset = subprocess.check_output(
++            ["git", "-C", workdir, "rev-parse", "HEAD"], text=True
++        ).strip()
++    except (OSError, subprocess.CalledProcessError):
++        return "", ""
 +    if repo.startswith("git@github.com:"):
 +        repo = "https://github.com/" + repo.removeprefix("git@github.com:")
-+    repo = repo.removesuffix(".git").rstrip("/")
++    return repo.rstrip("/").removesuffix(".git"), changeset
 +
-+    changeset = get_program_output("git", "-C", workdir, "rev-parse", "HEAD").strip()
-+    return repo, changeset
- 
- 
- def get_hg_info(workdir):
-@@ -93,7 +103,9 @@ def source_repo_header(output):
++
+ def write_source_repo(topobjdir, topsrcdir, substs):
+     # We allow the source repo and changeset to be specified via the
+     # environment (see configure)
+@@ -1333,7 +1348,9 @@ def write_source_repo(topobjdir, topsrcdir, substs):
+     changeset = substs.get("MOZ_SOURCE_CHANGESET")
      if not repo:
-         sourcestamp_path = os.path.join(buildconfig.topsrcdir, SOURCESTAMP_FILENAME)
-         if os.path.exists(os.path.join(buildconfig.topsrcdir, ".hg")):
-             repo, changeset = get_hg_info(buildconfig.topsrcdir)
-+        elif os.path.exists(os.path.join(buildconfig.topsrcdir, ".git")):
-+            repo, changeset = get_git_info(buildconfig.topsrcdir)
-         elif os.path.exists(sourcestamp_path):
+         sourcestamp_path = mozpath.join(topsrcdir, SOURCESTAMP_FILENAME)
+-        if os.path.exists(sourcestamp_path):
++        if os.path.exists(os.path.join(topsrcdir, ".git")):
++            repo, changeset = get_git_info(topsrcdir)
++        elif os.path.exists(sourcestamp_path):
              repo, changeset = get_info_from_sourcestamp(sourcestamp_path)
      elif not changeset:
+         try:

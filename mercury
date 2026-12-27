@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+
+# Copyright (c) 2026 Alex313031 and gz83.
+
+"""Dispatch a single command without loading unrelated toolchains."""
+
+import sys
+
+
+# Public command -> (implementation module, leading arguments, description).
+COMMANDS = {
+    ('bootstrap',): ('source', ('bootstrap',), 'Clone Firefox and install build prerequisites'),
+    ('setup',): ('setup', (), 'Prepare Mercury patches, branding, and a build profile'),
+    ('windows',): ('windows', (), 'Prepare and configure Linux-to-Windows MSVC builds'),
+    ('macos',): ('macos', (), 'Prepare and configure Linux-to-macOS x64/ARM64 builds'),
+    ('build',): ('build', (), 'Build the selected profile and record its inputs'),
+    ('run',): ('run', (), 'Run the recorded development build'),
+    ('package',): ('package', (), 'Create native platform packages'),
+    ('deb',): ('make_deb', (), 'Wrap a recorded Linux package as a Debian package'),
+    ('portable',): ('make_portable', (), 'Create a portable ZIP from a recorded package'),
+    ('check-simd',): ('check_simd', (), "Check this machine's supported CPU features"),
+    ('source', 'sync'): ('source', ('sync',), 'Restore the checkout to the selected stable base'),
+    ('source', 'tip'): ('source', ('tip',), 'Restore the checkout to a remote development branch'),
+    ('source', 'reset'): ('source', ('reset',), 'Discard changes and restore the current revision'),
+    ('l10n', 'prepare'): ('prepare_l10n', (), 'Prepare a pinned localization workspace'),
+    ('l10n', 'repack'): ('repackage_locales', (), 'Repackage localized releases'),
+    ('l10n', 'locales'): ('l10n.locale_manager', (), 'Inspect and validate localization data'),
+    ('l10n', 'artifacts'): ('l10n.artifact_manager', (), 'Validate and inventory localized artifacts'),
+}
+
+
+def print_help(prefix=(), *, stream=None):
+    stream = sys.stdout if stream is None else stream
+    command = " ".join(("mercury", *prefix))
+    print(f"Usage: {command} <command> [options]\n", file=stream)
+    for path, (_module, _arguments, description) in COMMANDS.items():
+        if path[:len(prefix)] == prefix:
+            name = " ".join(path[len(prefix):])
+            print(f"  {name:18} {description}", file=stream)
+    print(f"\nRun '{command} <command> --help' for command options.", file=stream)
+    if not prefix:
+        print("Run 'mercury --version' for the pinned Firefox version.", file=stream)
+    if prefix == ("source",):
+        print("\nWARNING: source commands discard checkout changes; read their help first.", file=stream)
+
+
+def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if not arguments or arguments in (["-h"], ["--help"]):
+        print_help()
+        return 0
+    if arguments == ["--version"]:
+        try:
+            from mercury_tools.release_config import FIREFOX_VERSION
+        except (OSError, ValueError) as error:
+            print(error, file=sys.stderr)
+            return 1
+
+        print(FIREFOX_VERSION)
+        return 0
+
+    prefix = ()
+    while arguments:
+        prefix += (arguments.pop(0),)
+        if prefix in COMMANDS:
+            from importlib import import_module
+
+            module_name, command_arguments, _description = COMMANDS[prefix]
+            try:
+                module = import_module(f"mercury_tools.{module_name}")
+                return module.main([*command_arguments, *arguments])
+            except (OSError, ValueError) as error:
+                print(error, file=sys.stderr)
+                return 1
+            except KeyboardInterrupt:
+                return 130
+        if not any(path[:len(prefix)] == prefix for path in COMMANDS):
+            print(f"Unknown command: {' '.join(prefix)}", file=sys.stderr)
+            print_help(prefix[:-1], stream=sys.stderr)
+            return 2
+        if not arguments or arguments in (["-h"], ["--help"]):
+            print_help(prefix)
+            return 0
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

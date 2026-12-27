@@ -1,5 +1,5 @@
 diff --git a/browser/locales/en-US/browser/aboutDialog.ftl b/browser/locales/en-US/browser/aboutDialog.ftl
-index d0357aa57a83..27385a26b27d 100644
+index 1b30273aa05f..5f8910c249d1 100644
 --- a/browser/locales/en-US/browser/aboutDialog.ftl
 +++ b/browser/locales/en-US/browser/aboutDialog.ftl
 @@ -78,7 +78,7 @@ aboutdialog-submit-feedback = Submit Feedback
@@ -12,7 +12,7 @@ index d0357aa57a83..27385a26b27d 100644
  helpus = Want to help? <label data-l10n-name="helpus-donateLink">Make a donation</label> or <label data-l10n-name="helpus-getInvolvedLink">get involved!</label>
  
 diff --git a/browser/locales/en-US/chrome/overrides/appstrings.properties b/browser/locales/en-US/chrome/overrides/appstrings.properties
-index 13464a72e83e..069ac57acdcf 100644
+index a0dca5e08731..a35ab2db452c 100644
 --- a/browser/locales/en-US/chrome/overrides/appstrings.properties
 +++ b/browser/locales/en-US/chrome/overrides/appstrings.properties
 @@ -3,29 +3,29 @@
@@ -53,8 +53,8 @@ index 13464a72e83e..069ac57acdcf 100644
 +proxyConnectFailure=Mercury is configured to use a proxy server that is refusing connections.
  contentEncodingError=The page you are trying to view cannot be shown because it uses an invalid or unsupported form of compression.
  unsafeContentType=The page you are trying to view cannot be shown because it is contained in a file type that may not be safe to open. Please contact the website owners to inform them of this problem.
- externalProtocolTitle=External Protocol Request
-@@ -43,9 +43,9 @@ cspBlocked=This page has a content security policy that prevents it from being l
+ malwareBlocked=The site at %S has been reported as an attack site and has been blocked based on your security preferences.
+@@ -37,9 +37,9 @@ cspBlocked=This page has a content security policy that prevents it from being l
  xfoBlocked=This page has an X-Frame-Options policy that prevents it from being loaded in this context.
  corruptedContentErrorv2=The site at %S has experienced a network protocol violation that cannot be repaired.
  ## LOCALIZATION NOTE (sslv3Used) - Do not translate "%S".

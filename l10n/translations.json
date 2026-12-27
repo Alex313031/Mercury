@@ -116,9 +116,7 @@
       "target": "ca",
       "messages": {
         "community-2": "{ -brand-short-name } està desenvolupat per Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunitat global</label> que treballa conjuntament per mantenir el web obert, públic i accessible per a tothom.",
-        "desktop-action-open-temp-profile": "Obre amb un perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ no sap com comunicar-se amb el servidor.",
-        "blockedByCORP": "ZXQ003ZXQ no ha carregat aquesta pàgina perquè sembla que la configuració de seguretat no coincideix amb la pàgina anterior."
+        "desktop-action-open-temp-profile": "Obre amb un perfil temporal"
       }
     },
     "ca-valencia": {
@@ -268,9 +266,7 @@
       "target": "fa",
       "messages": {
         "community-2": "{ -brand-short-name } توسط Alex313031 و <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>، یک <label data-l10n-name=\"community-creditsLink\">جامعه جهانی</label> که با یکدیگر همکاری می‌کنند تا وب را باز، عمومی و برای همه در دسترس نگه دارند، توسعه داده شده است.",
-        "desktop-action-open-temp-profile": "با نمایه موقت باز کنید",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ نمی داند چگونه با سرور ارتباط برقرار کند.",
-        "blockedByCORP": "ZXQ003ZXQ این صفحه را بارگیری نکرد زیرا به نظر می رسد پیکربندی امنیتی با صفحه قبلی مطابقت ندارد."
+        "desktop-action-open-temp-profile": "با نمایه موقت باز کنید"
       }
     },
     "ff": {
@@ -548,9 +544,7 @@
       "target": "lv",
       "messages": {
         "community-2": "{ -brand-short-name } izstrādāja Alex313031 un <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> — <label data-l10n-name=\"community-creditsLink\">globāla kopiena</label>, kas strādā kopā, lai tīmeklis būtu atvērts, publisks un pieejams ikvienam.",
-        "desktop-action-open-temp-profile": "Atvērt ar pagaidu profilu",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ nezina, kā sazināties ar serveri.",
-        "blockedByCORP": "ZXQ003ZXQ neielādēja šo lapu, jo šķiet, ka drošības konfigurācija neatbilst iepriekšējai lapai."
+        "desktop-action-open-temp-profile": "Atvērt ar pagaidu profilu"
       }
     },
     "mk": {
@@ -753,9 +747,7 @@
       "target": "ur",
       "messages": {
         "community-2": "{ -brand-short-name } کو Alex313031 اور <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> نے تیار کیا ہے، جو کہ ایک <label data-l10n-name=\"community-creditsLink\">عالمی برادری</label> ویب کو کھلا، عوامی اور ہر کسی کے لیے قابل رسائی رکھنے کے لیے مل کر کام کر رہی ہے۔",
-        "desktop-action-open-temp-profile": "ایک عارضی پروفائل کے ساتھ کھولیں۔",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ سرور کے ساتھ بات چیت کرنے کا طریقہ نہیں جانتا ہے۔",
-        "blockedByCORP": "ZXQ003ZXQ نے اس صفحہ کو لوڈ نہیں کیا کیونکہ ایسا لگتا ہے کہ سیکیورٹی کی ترتیب پچھلے صفحہ سے مماثل نہیں ہے۔"
+        "desktop-action-open-temp-profile": "ایک عارضی پروفائل کے ساتھ کھولیں۔"
       }
     },
     "sl": {

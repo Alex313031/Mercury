@@ -4,7 +4,9 @@
 
 # Copyright (c) 2026 Alex313031 and gz83.
 
+import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -12,14 +14,15 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from bootstrap import (
+from . import REPOSITORY_ROOT
+from .common import (
     default_source_directory,
     git_output,
     native_path,
     run,
     target_platform,
 )
-from release_config import (
+from .release_config import (
     FIREFOX_COMMIT,
     FIREFOX_RELEASE,
     FIREFOX_VERSION,
@@ -30,11 +33,11 @@ from release_config import (
 PROFILE_CONFIGS: dict[str, tuple[str, str]] = {
     "--linux": ("Linux AVX", "mozconfig"),
     "--win": ("Windows native AVX", "mozconfig-win"),
-    "--cross": ("Windows MinGW AVX", "mozconfig-win-cross"),
-    "--cross-avx2": (
-        "Windows MinGW AVX2",
-        "mozconfig-win-avx2-cross",
-    ),
+    "--win-msvc-cross": ("Windows MSVC cross AVX", "mozconfig-win-msvc-cross"),
+    "--win-msvc-cross-sse3": ("Windows MSVC cross SSE3", "mozconfig-win-msvc-cross-sse3"),
+    "--win-msvc-cross-sse4": ("Windows MSVC cross SSE4", "mozconfig-win-msvc-cross-sse4"),
+    "--win-msvc-cross-avx2": ("Windows MSVC cross AVX2", "mozconfig-win-msvc-cross-avx2"),
+    "--win-msvc-cross-debug": ("Windows MSVC cross DEBUG", "mozconfig-win-msvc-cross-debug"),
     "--sse3": ("Linux SSE3", "mozconfig-sse3"),
     "--win-sse3": ("Windows native SSE3", "mozconfig-win-sse3"),
     "--sse4": ("Linux SSE4.1", "mozconfig-sse4"),
@@ -79,78 +82,12 @@ DIRECTORY_OVERLAYS = (
     ("browser/branding/mercury", "browser/branding/mercury"),
 )
 
-HELP = f"""Prepare Firefox {FIREFOX_VERSION} for a Mercury build.
-
-Usage: ./setup.py [profile] [--check]
-
-The script applies the release-targeted Firefox patches, synchronizes only
-Mercury's explicit product-owned overlays, and installs the selected mozconfig.
-It does not recursively overlay the repository's app/ or browser/ directories.
-
-Profiles:
-  --linux             Linux AVX (default)
-  --sse3              Linux SSE3
-  --sse4              Linux SSE4.1
-  --avx2              Linux AVX2
-  --arm64, --raspi    Linux ARM64
-  --debug             Linux debug AVX
-  --win               Windows native AVX
-  --win-sse3          Windows native SSE3
-  --win-sse4          Windows native SSE4.1
-  --win-avx2          Windows native AVX2
-  --win-debug         Windows debug AVX
-  --cross             Windows MinGW AVX
-  --cross-avx2        Windows MinGW AVX2
-  --mac               macOS x64
-  --mac-arm           macOS ARM64
-  --mac-cross         macOS x64 cross-compile
-  --mac-arm-cross     macOS ARM64 cross-compile
-
-Options:
-  --check             Validate the checkout and inputs without modifying it
-  -h, --help          Show this help
-
-Environment variables:
-  MOZ_SRC_DIR         Firefox checkout directory
-"""
-
-
-class HelpRequested(Exception):
-    """Raised when command-line help was requested."""
-
-
-class UsageError(Exception):
-    """Raised for an invalid command line."""
-
 
 @dataclass(frozen=True)
 class SetupOptions:
     label: str
     mozconfig: str
     check_only: bool
-
-
-def parse_arguments(arguments: list[str]) -> SetupOptions:
-    if arguments in (["-h"], ["--help"]):
-        raise HelpRequested
-
-    selected = None
-    check_only = False
-    for argument in arguments:
-        if argument == "--check":
-            if check_only:
-                raise UsageError("--check may be specified only once.")
-            check_only = True
-            continue
-        if argument not in PROFILE_CONFIGS:
-            raise UsageError(f"Unknown option: {argument}")
-        if selected is not None:
-            raise UsageError("Only one build profile may be selected.")
-        selected = argument
-
-    profile = selected or "--linux"
-    label, mozconfig = PROFILE_CONFIGS[profile]
-    return SetupOptions(label=label, mozconfig=mozconfig, check_only=check_only)
 
 
 def git_command(source_directory: Path, arguments: list[str]) -> list[str]:
@@ -202,7 +139,7 @@ def resolve_firefox_checkout() -> tuple[str, Path]:
     if len(revision_lines) != 2:
         raise ValueError(
             f"Firefox Git checkout not found at {source_value}. "
-            "Run ./bootstrap.py first."
+            "Run ./mercury bootstrap first."
         )
 
     root_value, current_commit = revision_lines
@@ -223,6 +160,21 @@ def resolve_firefox_checkout() -> tuple[str, Path]:
 def required_inputs(
     mercury_directory: Path, options: SetupOptions
 ) -> tuple[tuple[Path, ...], Path]:
+    distribution = mercury_directory / 'app/distribution'
+    lock = json.loads((distribution / 'extensions-lock.json').read_text())
+    policy = json.loads((distribution / 'policies.json').read_text())
+    if not isinstance(lock, dict) or lock.get('schemaVersion') != 1:
+        raise ValueError('Invalid extension dependency lock.')
+    extensions = lock.get('extensions')
+    if not isinstance(extensions, list) or not extensions:
+        raise ValueError('Extension dependency lock is empty.')
+    for entry in extensions:
+        if (not isinstance(entry, dict) or not isinstance(entry.get('url'), str)
+                or not isinstance(entry.get('sha256'), str)
+                or re.fullmatch(r'[a-f0-9]{64}', entry['sha256']) is None):
+            raise ValueError('Extension dependency lock has an invalid entry.')
+    if policy.get('policies', {}).get('Extensions', {}).get('Install') != [entry['url'] for entry in extensions]:
+        raise ValueError('Extension install policy does not match extensions-lock.json.')
     for source_name, _ in FILE_OVERLAYS:
         source = mercury_directory / source_name
         if not source.is_file():
@@ -267,7 +219,7 @@ def inspect_patches(
         names = ", ".join(conflicts)
         raise ValueError(
             f"Firefox patches do not apply cleanly: {names}. Reset the "
-            f"checkout to {FIREFOX_RELEASE} and rerun ./setup.py."
+            f"checkout to {FIREFOX_RELEASE} and rerun ./mercury setup."
         )
     return statuses
 
@@ -377,7 +329,7 @@ def install_build_configuration(
 
 
 def prepare(options: SetupOptions) -> None:
-    mercury_directory = Path(__file__).resolve().parent
+    mercury_directory = REPOSITORY_ROOT
     source_value, source_directory = resolve_firefox_checkout()
     patches, mozconfig = required_inputs(mercury_directory, options)
     statuses = inspect_patches(source_directory, patches)
@@ -408,12 +360,83 @@ def prepare(options: SetupOptions) -> None:
         mozconfig,
     )
     print("\nMercury source preparation completed.")
-    print("Run ./build.py to build the selected profile.")
+    print("Run ./mercury build to build the selected profile.")
 
 
-def main() -> int:
+HELP = f"""Prepare Firefox {FIREFOX_VERSION} for a Mercury build.
+
+Usage: ./mercury setup [profile] [--check]
+
+The script applies the release-targeted Firefox patches, synchronizes only
+Mercury's explicit product-owned overlays, and installs the selected mozconfig.
+It does not recursively overlay the repository's app/ or browser/ directories.
+
+Profiles:
+  --linux                  Linux AVX (default)
+  --sse3                   Linux SSE3
+  --sse4                   Linux SSE4.1
+  --avx2                   Linux AVX2
+  --arm64, --raspi         Linux ARM64
+  --debug                  Linux debug AVX
+  --win                    Windows native AVX
+  --win-sse3               Windows native SSE3
+  --win-sse4               Windows native SSE4.1
+  --win-avx2               Windows native AVX2
+  --win-debug              Windows debug AVX
+  --win-msvc-cross         Windows MSVC ABI cross AVX
+  --win-msvc-cross-sse3    Windows MSVC ABI cross SSE3
+  --win-msvc-cross-sse4    Windows MSVC ABI cross SSE4.1
+  --win-msvc-cross-avx2    Windows MSVC ABI cross AVX2
+  --win-msvc-cross-debug   Windows MSVC ABI cross AVX debug
+  --mac                    macOS x64
+  --mac-arm                macOS ARM64
+  --mac-cross              macOS x64 cross-compile (mercury macos prepare first)
+  --mac-arm-cross          macOS ARM64 cross-compile (mercury macos prepare first)
+
+Options:
+  --check             Validate the checkout and inputs without modifying it
+  -h, --help          Show this help
+
+Environment variables:
+  MOZ_SRC_DIR         Firefox checkout directory
+"""
+
+
+class HelpRequested(Exception):
+    """Raised when command-line help was requested."""
+
+
+class UsageError(Exception):
+    """Raised for an invalid command line."""
+
+
+def parse_arguments(arguments: list[str]) -> SetupOptions:
+    if arguments in (["-h"], ["--help"]):
+        raise HelpRequested
+
+    selected = None
+    check_only = False
+    for argument in arguments:
+        if argument == "--check":
+            if check_only:
+                raise UsageError("--check may be specified only once.")
+            check_only = True
+            continue
+        if argument not in PROFILE_CONFIGS:
+            raise UsageError(f"Unknown option: {argument}")
+        if selected is not None:
+            raise UsageError("Only one build profile may be selected.")
+        selected = argument
+
+    profile = selected or "--linux"
+    label, mozconfig = PROFILE_CONFIGS[profile]
+    return SetupOptions(label=label, mozconfig=mozconfig, check_only=check_only)
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
     try:
-        options = parse_arguments(sys.argv[1:])
+        options = parse_arguments(argv)
     except HelpRequested:
         print(HELP, end="")
         return 0
@@ -432,7 +455,3 @@ def main() -> int:
     except KeyboardInterrupt:
         return 130
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

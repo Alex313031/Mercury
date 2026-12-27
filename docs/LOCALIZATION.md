@@ -1,402 +1,295 @@
-# Mercury localized releases
+# Mercury localization
 
-Run the commands in this document from the Mercury repository root unless a
-different directory is stated. Examples use a POSIX shell. On native Windows,
-invoke Mercury scripts with `py -3` and set environment variables with
-PowerShell's `$env:NAME = 'value'` syntax.
+This guide explains translation ownership, workspace validation, language-pack
+outputs, and resumable localized releases. For downloading localization sources
+and running the commands, start with
+[CLI.md](CLI.md#prepare-translations-and-generate-language-packs).
 
-`release.json` is the authoritative machine-readable source for these pins.
-Mercury 153.0.3 pins its localization baseline separately from the Firefox
-source baseline:
+Examples run from the Mercury repository root in Bash unless stated otherwise.
+On native Windows, use `py -3 mercury` and PowerShell environment syntax as
+shown in [CLI.md](CLI.md#run-commands-and-get-help).
 
-- Firefox: tag `FIREFOX_153_0_3_RELEASE`, commit
-  `0c39e9282688363f5028d0541c17784f7fa5117c`.
-- Firefox l10n: commit `6795ea14a5bd5ed79a930e6759823c7236476ae4`.
-- Firefox release set: 103 external locale identifiers plus the in-tree
-  `en-US` locale.
-- Per-platform release set: 102 external locales plus `en-US`.
+## Inputs and directories
 
-Firefox uses `ja` on Linux and Windows and `ja-JP-mac` on macOS. All other
-external locales are common to the three desktop platforms. Mercury derives
-these sets directly from the pinned
-`browser/locales/l10n-changesets.json`; repository directory names are not a
-release allowlist.
+[`release.json`](../release.json) pins Firefox and the separate Firefox
+localization repository. The pinned Firefox file
+`browser/locales/l10n-changesets.json` determines supported locales and their
+platform membership; directory names alone are not a release allowlist.
 
-## Mercury-owned messages
+The current baseline has 103 external locales, of which each desktop platform
+uses 102. Linux and Windows use `ja`; macOS uses `ja-JP-mac`. `en-US` comes from
+the Firefox source tree and is not part of the external-locale batch.
 
-General translations remain exactly as maintained by Mozilla. Mercury modifies
-only product-owned attribution, hard-coded browser names in active network
-errors, and the temporary-profile desktop action.
+| Location | Purpose |
+| --- | --- |
+| `MOZ_SRC_DIR` | Firefox source checkout prepared with the intended Mercury profile |
+| Localization source repository | Supplies the pinned l10n commit; preparation leaves it unchanged |
+| `L10NBASEDIR` | Generated Mercury localization workspace, separate from the source repository |
+| `--dest` | XPI or localized-package output, separate from the workspace and base package |
 
-All external-locale Mercury messages and their review states are stored in
-`l10n/translations.json`. The `zh-CN` and `zh-TW` entries are `reviewed`;
-`en-US` remains maintained in the Firefox source patches. The other 101
-entries are `machine-draft`. They are usable for testing and release coverage,
-but they are deliberately not presented as reviewed native translations. Any
-publication of draft artifacts must include the generated localization
-manifest with its review state and exact translation target; a machine draft
-must never be represented as a human-reviewed translation.
+`l10n prepare` accepts a normal clone, linked worktree, or bare localization
+repository containing the pinned commit. Its source HEAD need not be at that
+commit: preparation creates a separate checkout at the pin. Uncommitted edits
+in the source repository are not copied. **The destination must not exist**,
+even as an empty directory.
 
-Preparation preserves Mozilla's native network-error translation whenever the
-message exists, changing only a hard-coded Firefox product name. The machine
-draft is used for the About attribution, the new temporary-profile action, 112
-individual network-error messages that are absent from Firefox's own locale
-data, and explicit locale-specific corrections where an inflected Firefox name
-cannot be safely replaced mechanically. This gives every locale all 14
-controlled messages without discarding existing Pontoon translations.
+Run `setup` first. Preparation checks the pinned Firefox commit, patches with
+the `l10n-reference` role, Mercury branding, and the required reference messages.
+It applies the checked-in translation catalog without calling an online
+translation service, validates the generated Fluent resources, and writes
+`.mercury-l10n.json`. Export the printed `L10NBASEDIR` value for later commands.
 
-About-dialog drafts preserve any Fluent brand-term arguments, grammatical
-suffixes, and gender selectors present in the native Mozilla message. This is
-required for locales such as Finnish, which requests the genitive brand form,
-Telugu and Albanian, which attach a suffix, and Czech, which selects the
-sentence from the brand gender. Preparation rejects a draft that drops any of
-these contracts.
+The workspace must remain a Git work-tree root at the pinned localization
+commit. Its marker records locale/review metadata and hashes of the catalog,
+generator, English references, and controlled resources. Marker validation
+checks those inputs again; editing marker metadata cannot promote a draft to
+reviewed. Changes to these inputs require a newly prepared workspace.
 
-The frozen draft snapshot was generated on 2026-08-09. Its `target` field
-records the exact machine-translation target. Some locales unsupported by the
-translation engine use an explicitly recorded related-language target; for
-example, `an` currently uses `es`. The release manifest reports values such as
-`machine-draft/de` or `machine-draft/es`, so these approximations cannot be
-mistaken for reviewed translations.
+## Translation ownership and review
 
-The Terms of Use and Privacy labels continue to describe their Mozilla
-destination URLs. They must not be rebranded until Mercury has its own legal
-pages. Some upstream locale trees retain the obsolete `unknownSocketType`
-property, but Firefox 153 no longer packages or references it.
+[`l10n/translations.json`](../l10n/translations.json) owns Mercury-specific
+messages and review states. The current catalog has two reviewed locales,
+`zh-CN` and `zh-TW`, and 101 `machine-draft` locales. These states describe
+Mercury's additions, not the review status of Mozilla's remaining translations.
 
-## Prepare the source and localization workspace
+Mercury controls 14 messages per external locale: the About attribution, the
+Linux temporary-profile desktop action, and 12 network-error messages. Existing
+Mozilla network-error translations are retained with product-name replacements
+unless the catalog supplies a reviewed translation or explicit correction.
+Drafts fill missing messages and Mercury additions. Fluent arguments, gender
+selectors, grammatical suffixes, overlay names, and `%S` placeholders must be
+preserved.
 
-Apply Mercury's Firefox patches first. The patched `en-US` resources define
-the controlled message and placeholder contract:
+The catalog records each draft's exact translation target. A target can differ
+from the locale when a related language was used, such as `an` using `es`.
+The manifest exposes this as `machine-draft/<target>`; include that manifest
+when distributing draft artifacts and do not label them as human-reviewed.
 
-```bash
-export MOZ_SRC_DIR=/path/to/firefox
-./setup.py --linux
-```
+### Mozilla product attribution
 
-Then create an isolated localization workspace:
+`about:preferences#moreFromMozilla` retains Mozilla's products, links, icons,
+and translated descriptions. Its names refer to Mozilla and Firefox, not
+Mercury's maintainers. The English patch and localization generator use
+page-scoped terms copied from each locale's official Firefox branding,
+including grammatical attributes; missing terms fall back to the English
+reference. This leaves Mercury's global branding intact.
 
-```bash
-./prepare_l10n.py /path/to/firefox-l10n /tmp/mercury-l10n
-export L10NBASEDIR=/tmp/mercury-l10n
-```
+Terms of Use and Privacy labels also retain the names of their Mozilla
+destinations. Changing those labels requires corresponding Mercury-owned
+pages. Unrelated translated prose remains maintained by Mozilla.
 
-The source localization repository is never modified and the destination must
-not already exist. A normal clone, Git worktree, or bare repository can be used
-as the source. Preparation verifies both pinned commits, confirms that every
-patch carrying the `l10n-reference` role has supplied the patched `en-US`
-reference messages, checks the Mercury branding overlay and active `mozconfig`,
-merges the unified translation catalog, and writes `.mercury-l10n.json` into
-the workspace. That marker records all supported locales, review states,
-machine-translation targets, and SHA-256 digests for
-`l10n/translations.json`, the localization generator, patched `en-US`
-reference messages, and every generated controlled resource. It is required
-by the batch repackaging script. Changing the catalog, generator, reference
-patches, or prepared resources invalidates existing workspaces; prepare a fresh
-one so content cannot silently drift between preparation and packaging.
-Repackaging also derives the expected reviewed/draft partition and translation
-targets directly from the catalog, so editing marker metadata alone cannot
-promote a draft to reviewed.
+## Choose the output mode
 
-Preparation parses every generated controlled FTL resource with Firefox's
-vendored Fluent parser. Invalid selectors, placeables, or continuation syntax
-therefore fail during preparation rather than during a later package build.
+Use `--platform linux`, `windows`, or `macos` for the **target browser**, not the
+host. The active `setup` profile must match it. Select exactly one of
+`--all-locales`, `--locales LOCALE...`, or `--locales-file FILE`; a locale file
+contains one identifier per line and allows `#` comments.
 
-The prepared workspace contains all 103 external Firefox release locales:
+| Mode | Base package | Result |
+| --- | --- | --- |
+| `--langpacks-only` | Not required | One XPI per selected external locale |
+| Full repack, without `--langpacks-only` | Matching recorded en-US package required | Localized application packages plus XPIs |
+| Either mode with `--dry-run` | Not inspected | Validated locale plan; no generated packages |
 
-- 2 locales with reviewed native Mercury messages;
-- 101 locales with frozen, explicitly identified machine drafts;
-- all other translated resources unchanged from Mozilla.
+Both real modes need a configured target and its tools. Language-pack-only
+mode runs `mach build langpack-<locale>` targets; it does not rebuild the full
+browser or retrain PGO. Full repacks reuse the base's native binaries, so each
+CPU/architecture variant needs its own matching base and output directory.
 
-On native Windows, the equivalent preparation is:
+Windows MSVC and macOS cross repacks use their selected locked environments
+automatically. The wrapper supplies `MERCURY_L10N_REPACK=1` only to children,
+disabling another PGO pass and automatic clobbering. Do not export it for base
+builds. See [Windows](WINDOWS_CROSS.md) and [macOS](MACOS_CROSS.md)
+cross-build requirements.
 
-```powershell
-$env:MOZ_SRC_DIR = 'C:\path\to\firefox'
-py -3 setup.py --win
-py -3 prepare_l10n.py 'C:\path\to\firefox-l10n' `
-  "$env:TEMP\mercury-l10n"
-$env:L10NBASEDIR = "$env:TEMP\mercury-l10n"
-```
+Before generation, the wrapper checks the configured target, object directory,
+`MOZ_UI_LOCALE`, and `L10NBASEDIR`. It may rerun configure in localization mode
+to select en-US and the validated workspace. After a full repack, it attempts
+to restore en-US even if generation failed; restoration or final input-check
+failures prevent a successful result.
 
-## Build the en-US base
+Dry-run validates source preparation, locale selection, and the workspace
+marker. Cross profiles still need their prepared environment. It neither
+configures nor inspects the object directory, base package, or existing
+artifacts, and does not certify readiness for a real repack.
 
-Build and package one `en-US` base for each platform and CPU variant:
+## Full-repack base requirements
 
-```bash
-./build.py
-./package.py
-```
+Produce the en-US base through `mercury build` followed by `mercury package`.
+Pass its path with `--package`, or set `MERCURY_PACKAGE`. The archive and its
+`.mercury.json` sidecar must match the selected source inputs, target, and CPU
+profile. **Both remain required on `--resume`, even if every locale is already
+complete.** Renaming an old package or copying another package's record cannot
+satisfy these checks.
 
-Every SSE3, SSE4.1, AVX, AVX2, and ARM64 variant contains different native
-binaries. Repackage each variant from its own object directory. A localized
-package never changes its variant's compiled native code.
+Windows requires the en-US ZIP; its EXE installer is an output, not an accepted
+localization base. The wrapper passes the local base through `MOZ_ARTIFACT_FILE`;
+it does not fetch a Mozilla CI browser artifact as a substitute.
 
-## Repackage every supported locale
+Keep the base outside localization output and staging directories. A base that
+overlaps fixed `dist/target.*` outputs, `dist/l10n-stage/`, `dist/xpi-stage/`, or
+`--dest` is rejected, including path/link aliases. Copy the base **and its
+sidecar** elsewhere before retrying. A nonconflicting `mercury-*` archive in
+`dist/` remains usable; conflicting inputs are never moved automatically.
 
-Use the platform batch wrapper rather than maintaining a locale list by hand:
+## Language packs and published artifacts
 
-```bash
-./repackage_locales.py --platform linux \
-  --all-locales \
-  --package "$MERCURY_PACKAGE"
-```
+A new output directory may be absent or empty. The defaults are
+`/tmp/mercury-langpacks-<platform>` and `/tmp/mercury-localized-<platform>` on
+POSIX systems, or the corresponding system temporary directory on Windows.
+Use an explicit `--dest` for release files and separate targets or variants.
 
-Use `windows` or `macos` for the corresponding configured target. The
-`--platform` value must describe the target binaries, not necessarily the
-build host. For example, a Linux-to-Windows cross-build uses
-`--platform windows`.
-
-`--package` must identify the packaged `en-US` Mercury archive produced from
-the active object directory and CPU variant. `MERCURY_PACKAGE` is used when
-the option is omitted. The wrapper supplies this local archive through
-Firefox's native `MOZ_ARTIFACT_FILE` interface; it never downloads and
-repackages a Mozilla CI Firefox artifact.
-
-By default, output is written to `/tmp/mercury-localized-<platform>` on POSIX
-systems and the corresponding system temporary directory on Windows. Use
-`--dest DIRECTORY` to override it. For a real repackage, the destination may be
-absent or an existing empty directory. A non-empty destination is accepted
-only with `--resume`.
-Language-pack-only mode instead defaults to
-`/tmp/mercury-langpacks-<platform>`.
-
-For a smaller release set, replace `--all-locales` with either an explicit
-list or a UTF-8 file containing one locale per line (`#` starts a comment):
-
-```bash
-./repackage_locales.py --platform linux \
-  --locales zh-CN zh-TW ja de fr \
-  --package "$MERCURY_PACKAGE" \
-  --dest "$LOCALIZED_DIR"
-
-./repackage_locales.py --platform linux \
-  --locales-file release-locales.txt \
-  --package "$MERCURY_PACKAGE" \
-  --dest "$LOCALIZED_DIR"
-```
-
-Exactly one of `--all-locales`, `--locales`, or `--locales-file` is required,
-including in dry-run mode. This prevents an accidental 102-locale run.
-
-For example, a native Windows repackage can be started from PowerShell with:
-
-```powershell
-py -3 repackage_locales.py --platform windows `
-  --all-locales `
-  --package "$env:MERCURY_PACKAGE" `
-  --dest "$env:TEMP\mercury-localized-windows"
-```
-
-The wrapper:
-
-1. validates the Firefox revision, every `localized-repackage` patch, branding
-   overlay, active Mercury `mozconfig`, l10n marker revisions,
-   and translation catalog, generator, reference-message, and prepared-resource
-   SHA-256 digests;
-2. validates the explicitly selected locales against the platform set;
-3. requires a non-empty local `en-US` Mercury package and passes it to
-   Firefox's native artifact unpacker;
-4. sets `MERCURY_L10N_REPACK=1` so PGO is not rerun and the base binaries are
-   not clobbered;
-5. invokes the selected Firefox release's `mach repackage-single-locales`;
-6. restores the object directory to `en-US`, including after failure;
-7. validates and atomically renames every complete artifact with its Mercury
-   version, locale, platform, architecture, and CPU profile;
-8. writes `SHA256SUMS` and `localization-manifest.tsv` with final filenames,
-   hashes, review state, exact machine target, and
-   produced/resumed/incomplete status. If Firefox returns success without the
-   complete artifact set, the manifest records `overall=incomplete` and the
-   wrapper fails.
-
-Resume an interrupted run without rebuilding already valid locales:
-
-```bash
-./repackage_locales.py --platform linux \
-  --all-locales \
-  --resume \
-  --package "$MERCURY_PACKAGE" \
-  --dest "$LOCALIZED_DIR"
-```
-
-Resume checks the real archive and language-pack contents; it does not trust a
-previous manifest. Existing Firefox-native `target.*` files are accepted,
-validated, renamed, and skipped, so an output directory created by an older
-Mercury wrapper can be upgraded without repackaging complete locales.
-If every selected locale is already complete, `--package` and
-`MERCURY_PACKAGE` are unnecessary because Firefox is not invoked.
-
-To publish language packs without localized application archives, use a
-separate destination and add `--langpacks-only`:
-
-```bash
-./repackage_locales.py --platform linux \
-  --all-locales \
-  --langpacks-only \
-  --dest /path/to/release/langpacks/linux
-```
-
-This mode invokes Firefox's native `langpack-<locale>` target, collects only
-the XPI, and does not require `--package` or `MERCURY_PACKAGE`. It retains the
-same locale validation, resumability, Mercury extension-ID checks, stable
-filenames, manifest, and SHA-256 inventory. It does not run the localized
-application `repackage-zip` target. Generate one set from a configured Linux,
-Windows, and macOS object directory; XPI files are independent of the CPU
-instruction-set profile, but platform locale sets and conditional resources
-can differ. Compare hashes before deduplicating packs across platforms.
-
-Inspect the exact locale set without building:
-
-```bash
-./repackage_locales.py --platform linux --all-locales --dry-run
-./repackage_locales.py --platform windows --all-locales --dry-run
-./repackage_locales.py --platform macos --all-locales --dry-run
-```
-
-Dry-run mode still validates the pinned Firefox checkout, applied localization
-patches, branding overlay, active mozconfig, translation catalog, and prepared
-`L10NBASEDIR`. It does not create platform packages.
-
-Firefox initially writes `target.*` files. After validation, the wrapper gives
-them stable publication names. A Linux AVX2 `zh-CN` directory, for example,
-contains `mercury-153.0.3.zh-CN.linux-x86_64-avx2.tar.xz` and
-`mercury-153.0.3.zh-CN.langpack.xpi`. Windows includes separately named ZIP
-and installer files; macOS contains a named TAR or DMG.
-The wrapper verifies the XPI ZIP structure, CRCs, Mercury extension ID,
-Mercury-branded manifest name and description, `langpack_id`, exact `languages`
-entry, browser resource mapping, and packaged browser resources. It also opens
-TAR/TAR.XZ and ZIP outputs, checks ZIP CRCs, validates the Windows DOS and PE
-structural signatures, and checks the DMG UDIF trailer. The PE check confirms
-that the file has a plausible executable structure; it does **not** verify an
-Authenticode signature or signer identity. Release signing must verify those
-separately. An unrelated, empty, malformed, corrupt, wrong-locale, or
-Firefox-identified artifact cannot make a locale successful. On macOS, a local
-invocation produces a TAR because Firefox 153 intentionally skips the slow
-local DMG step. Produce release DMGs through macOS release/signing automation
-or a fully configured cross-packaging environment; never rename a TAR to DMG.
-
-## Language packs
-
-The batch repackage creates a Mercury-identified XPI for every selected
-external locale. `mercury-langpack-identity.patch` gives its manifest
-a `Mercury Language:` name and `Mercury Language Pack` description and assigns
-IDs in this form:
+XPIs are collected from Firefox's configured `PKG_LANGPACK_PATH`, not assumed
+to be directly under `dist/`. For example, Windows can generate
+`dist/win64/xpi/target.langpack.xpi`. The wrapper preserves a configured simple
+package basename or uses `target`, then validates and names the published XPI:
 
 ```text
-langpack-<locale>@mercury.alex313031.github.io
+<dest>/
+├── zh-CN/mercury-<version>.zh-CN.langpack.xpi
+├── zh-TW/mercury-<version>.zh-TW.langpack.xpi
+├── ...
+├── SHA256SUMS
+├── localization-manifest.tsv
+├── mercury-inputs.json
+└── .mercury-repackage.json
 ```
 
-The same ID is used by runtime fallback detection. The source patch also keeps
-the crash-reporter lookup and MSIX repackaging paths consistent with that ID,
-but current Mercury mozconfigs disable the crash reporter and the primary
-release workflow does not produce MSIX packages. Those two changes preserve
-compatibility rather than describe currently published artifacts. The ID does
-not collide with official Firefox language packs. Mercury does not use Firefox
-AMO language-pack discovery or Firefox background-update coordination, so XPIs
-must be published and updated with Mercury releases.
+Full repacks additionally require these native outputs before publication:
 
-An XPI contains no CPU-specific native code. One XPI for a given Mercury
-version can therefore be shared by SSE3, SSE4.1, AVX, and AVX2 builds, but it
-must still be tested on every target operating system. If an `en-US` XPI is
-also wanted for switching a localized installation back to English, build it
-after the wrapper has restored the base configuration:
+| Target | Application outputs per locale |
+| --- | --- |
+| Linux | `target.tar.xz` |
+| Windows | `target.zip` and `target.installer.exe` |
+| macOS | `target.tar` or `target.dmg` |
+
+The published application basename is
+`mercury-<version>.<locale>.<platform-architecture-profile>` followed by the
+archive suffix or `.installer.exe`. Both macOS cross profiles explicitly
+select DMG; never rename a TAR file to DMG.
+
+Language packs use `langpack-<locale>@mercury.alex313031.github.io` and Mercury
+manifest names. They contain no CPU-specific native code and can be shared
+among SSE3/SSE4/AVX/AVX2 builds of the same release and platform. Platform or
+architecture resource conditions can differ; compare hashes and test the
+relevant targets before deduplicating those outputs. Publish and update XPIs
+with Mercury releases; Mercury does not use Firefox AMO langpack discovery.
+The batch excludes `en-US`; a separate English XPI is an advanced manual build,
+not an output of `--all-locales`.
+
+Validation checks XPI structure/CRCs, extension identity, locale, resource
+mappings, version, and application compatibility. Full packages also require
+matching source stamp, BuildID, architecture, UI locale, and native browser/XUL
+hashes from the en-US base. EXE and DMG inspection requires `7zz` or `7z` and
+reads payloads without running installers. These checks do not certify signing,
+notarization, installation, or target-OS behavior.
+
+`[manifest N/102]` is inventory progress, not proof that XPIs were generated.
+Check the exit status, the final summary, and `# overall=success` in the TSV.
+An unsuccessful run can leave a manifest with incomplete entries and an empty
+`SHA256SUMS`. Keep the TSV, checksums, input record, and hidden run-state file
+with the artifacts. Publishing here means validating and naming local files;
+it does not upload them.
+
+## Resume and changed inputs
+
+Repeat the interrupted command with `--resume` and the same destination.
+The wrapper first requires a matching `.mercury-repackage.json`, then validates
+artifact contents and recorded completion hashes. A valid-looking `target.*`
+file without a matching completion record is not adopted. Known outputs for
+incomplete locales are removed before regeneration.
+
+Run identity includes source/profile inputs, base-package identity, workspace
+marker, actual l10n Git HEAD and working-tree digest, normalized workspace and
+object-directory paths, and packaging tools/templates. Changing these inputs
+requires a new output directory; directories without the current provenance
+records cannot be migrated by editing JSON or reusing old artifacts.
+
+| Change | Required action |
+| --- | --- |
+| Catalog, generator, English references, or controlled resources | Prepare a new workspace and use a new output directory |
+| Other localization workspace edits | Keep the pinned HEAD; use a new output directory |
+| Workspace path, object-directory path, target/profile, or packaging tools | Use a new output directory; reconfigure/rebuild the matching target as needed |
+| Browser source, compilation settings, or base package | Rebuild/repackage the base when its inputs changed; use a new output directory |
+
+Uncommitted edits outside controlled resources can be recorded, but cannot
+change during a run or between resumes. Do not commit the generated workspace:
+its HEAD must remain at the pin. A missing or incompatible base build record
+must be regenerated through the build/package wrappers; see
+[BUILDING.md](BUILDING.md#build-records-and-input-changes).
+
+## Debian and portable outputs
+
+`mercury deb` wraps an en-US Linux archive and requires a valid `L10NBASEDIR`
+for translated desktop entries. For a separate language-pack DEB, use the
+patched Firefox repackager with an already validated XPI and its matching
+Linux base. This example runs from the Mercury root on a prepared native Linux
+build; replace the input/output paths and use the same build number as the
+base Debian package:
 
 ```bash
-cd "$MOZ_SRC_DIR"
-./mach build langpack-en-US
-```
-
-## Debian language-pack packages
-
-An external locale XPI can be wrapped with Firefox's native Debian language
-pack repackager after the `debian-repackage` patch is applied:
-
-```bash
-MERCURY_ROOT="$PWD"
-VERSION="$(python3 -c \
-  'from release_config import FIREFOX_VERSION; print(FIREFOX_VERSION)')"
-cd "$MOZ_SRC_DIR"
-./mach repackage deb-l10n \
-  --input-xpi-file /path/to/locale.langpack.xpi \
-  --input-tar-file "/path/to/mercury-${VERSION}.en-US.linux-x86_64.tar.xz" \
-  --output /path/to/mercury-browser-l10n-LOCALE.deb \
-  --version "$VERSION" \
-  --build-number 1 \
-  --templates "$MERCURY_ROOT/packaging/debian-langpack" \
-  --product mercury \
-  --package-name mercury-browser \
-  --install-path usr/lib/mercury \
-  --extensions-dir mercury/distribution/extensions
-```
-
-The XPI manifest supplies the lower-case package suffix. The resulting package
-is `mercury-browser-l10n-<locale>` and depends on the exact matching
-`mercury-browser` Debian version.
-
-`L10NBASEDIR` is required when running `make_deb.py`. Before Firefox's localized
-desktop generator is invoked, the wrapper verifies the pinned Firefox commit,
-every `debian-repackage` patch, marker schema, catalog and generator digests,
-review metadata, reference messages, and every controlled resource.
-Reviewed locales use their native temporary-profile action label; other
-locales use the frozen machine draft recorded for that locale.
-
-## Optional multi-locale package
-
-A single package containing all platform locales can be produced, but it is
-much larger than separate localized packages. This POSIX example requires
-Bash for `mapfile` and process substitution:
-
-```bash
-MERCURY_ROOT="$PWD"
-mapfile -t locales < <(
-  python3 "$MERCURY_ROOT/l10n/locale_manager.py" list \
-    --changesets "$MOZ_SRC_DIR/browser/locales/l10n-changesets.json" \
-    --platform linux
+(
+  set -eu
+  mercury_root="$PWD"
+  mercury_version="$(./mercury --version)"
+  cd "$MOZ_SRC_DIR"
+  ./mach repackage deb-l10n \
+    --input-xpi-file /path/to/locale.langpack.xpi \
+    --input-tar-file /path/to/mercury-en-US.tar.xz \
+    --output /path/to/mercury-browser-l10n-LOCALE.deb \
+    --version "$mercury_version" --build-number 1 \
+    --templates "$mercury_root/packaging/debian-langpack" \
+    --product mercury --package-name mercury-browser \
+    --install-path usr/lib/mercury \
+    --extensions-dir mercury/distribution/extensions
 )
-cd "$MOZ_SRC_DIR"
-./mach package-multi-locale --locales "${locales[@]}"
 ```
 
-The PowerShell equivalent is:
+The XPI supplies the lower-case locale suffix. The result is
+`mercury-browser-l10n-<locale>` with a dependency on the matching
+`mercury-browser` Debian version. This direct mach command does not add the
+DEB to the batch's manifest or create Mercury's package provenance records.
+Debian host dependencies are listed in [BUILDING.md](BUILDING.md#prerequisites).
 
-```powershell
-$mercuryRoot = (Get-Location).Path
-$locales = py -3 "$mercuryRoot\l10n\locale_manager.py" list `
-  --changesets "$env:MOZ_SRC_DIR\browser\locales\l10n-changesets.json" `
-  --platform windows
-Set-Location $env:MOZ_SRC_DIR
-py -3 mach package-multi-locale --locales $locales
-```
+Published localized Linux TAR.XZ and Windows ZIP archives can be passed to
+`mercury portable`. Keep each archive in its locale subdirectory with the
+parent input/run records. Conversion checks the selected Mercury source,
+profile, sealed archive hash, BuildID, and native binaries. It does not need
+the old l10n workspace, original base archive, or other locale files. A valid
+published archive remains convertible after packaging-tool changes, although
+resuming its localization run still requires matching tools. Portable output
+receives its own sidecar; unpublished or unrecorded archives are rejected.
 
-Change the platform argument for the configured target. Separate localized
-artifacts plus shared XPIs remain the recommended release model.
+## Optional multi-locale packages
 
-For the order in which PGO bases, localized variants, Debian packages,
-portable packages, and platform release artifacts are assembled and validated,
-see [Releasing Mercury](RELEASING.md).
+Firefox's `mach package-multi-locale --locales ...` can combine locales in one
+larger application package. Use a separate prepared build tree with the correct
+configured `L10NBASEDIR`; this command changes its staging files and packages
+directly. Select locales using `mercury l10n locales list --platform TARGET`
+with `--changesets` pointing to the pinned Firefox locale manifest, and inspect
+`mach package-multi-locale --help` for the upstream options.
 
-## Adding a reviewed translation
+This manual route does not supply Mercury's batch validation, checksums,
+completion records, or cross-tool environment automatically. It needs separate
+validation and must not be treated as a recorded en-US base. Separate localized
+packages and shared XPIs are the supported batch workflow; see
+[RELEASING.md](RELEASING.md) for release assembly and target acceptance.
 
-To promote a machine-draft locale to reviewed native Mercury text, edit only
-its entry in `l10n/translations.json`:
+## Maintaining translations and upgrading Firefox
 
-1. change `status` from `machine-draft` to `reviewed`;
-2. set `target` to the locale itself;
-3. provide all 14 Mercury-owned messages, including network messages that
-   already exist upstream;
-4. preserve Fluent variables, brand-term arguments, suffixes and selectors,
-   overlay names, property placeholders, and legal destination names;
-5. rerun `prepare_l10n.py` into a new empty workspace.
+To promote a draft, review its entry in `l10n/translations.json`, provide all
+14 controlled messages, set `status` to `reviewed`, and set `target` to the
+locale itself. Preserve the Fluent and placeholder contracts, then prepare a
+new workspace and output directory. Editing the marker alone is insufficient.
 
-Preparation rejects incomplete locale coverage, an unknown review state,
-mismatched catalog keys, missing controlled messages, broken `%S`
-placeholders, unresolved machine-translation markers, or controlled messages
-that still contain a known Firefox product name.
+For a Firefox upgrade, read the new source's `l10n-changesets.json` and set
+`release.json` to its matching localization commit along with the new Firefox
+pins. Do not hand-edit the upstream locale manifest to force a match. Recheck
+locale/platform membership, required message keys, branding references, patch
+roles, and catalog coverage. Remove obsolete drafts when upstream translations
+become available, while retaining any deliberate product-name corrections.
 
-## Upgrading Firefox
-
-Upgrade the Firefox and localization commits in `release.json` together with
-the revisions in `browser/locales/l10n-changesets.json`. Then update
-`l10n/translations.json` and the documentation's audit records. Re-audit the
-Mercury-owned key set, verify platform membership, prepare a fresh workspace,
-and test installation, locale switching, restart, About dialog, network
-errors, desktop actions, and language-pack IDs for every release format.
+Prepare fresh workspaces and outputs, then verify language-pack installation,
+locale switching and restart, About and network-error text, desktop actions,
+and Mozilla product attribution on the target systems. Artifact validation
+alone does not establish translation quality or runtime compatibility.

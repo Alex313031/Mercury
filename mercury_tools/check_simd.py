@@ -22,18 +22,20 @@ FEATURE_NAMES = {
     "sse3": "SSE3",
     "ssse3": "SSSE3",
     "sse4_1": "SSE4.1",
+    "sse4_2": "SSE4.2",
+    "popcnt": "POPCNT",
     "avx": "AVX with operating-system state support",
     "avx2": "AVX2",
 }
 
 # Adapted from Thorium's x86 profile model and narrowed to Mercury's published
-# variants. Keep this table synchronized with the explicit ISA flags in
+# variants. Keep this table synchronized with the effective ISA features in
 # mozconfigs/. Tuning and floating-point policy do not add CPU requirements.
 PROFILE_REQUIREMENTS = {
     "sse3": ("sse3",),
     "sse4": ("sse3", "ssse3", "sse4_1"),
-    "avx": ("sse3", "avx"),
-    "avx2": ("sse3", "avx", "avx2"),
+    "avx": ("sse3", "ssse3", "sse4_1", "sse4_2", "popcnt", "avx"),
+    "avx2": ("sse3", "ssse3", "sse4_1", "sse4_2", "popcnt", "avx", "avx2"),
 }
 
 
@@ -211,6 +213,8 @@ def detect_x86_features() -> set[str]:
             "sse3": 0,
             "ssse3": 9,
             "sse4_1": 19,
+            "sse4_2": 20,
+            "popcnt": 23,
         }
         for name, bit in leaf1_bits.items():
             if leaf1_ecx & (1 << bit):
@@ -236,6 +240,7 @@ def detect_x86_features() -> set[str]:
 
 def parse_arguments(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
+        prog="mercury check-simd",
         description="Check whether this host can run a Mercury x86 profile.",
     )
     selection = parser.add_mutually_exclusive_group()
@@ -291,7 +296,3 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except CpuDetectionError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

@@ -1,149 +1,134 @@
 # Firefox Git setup
 
-Mercury is built from Mozilla's official Firefox Git repository. Artifact Mode
-cannot build Mercury's C++ and Rust changes, so use a full **Firefox for
-Desktop** checkout.
+This guide covers Firefox checkout requirements, revision selection, and source
+cleanup. For the build workflow and profile commands, use [CLI.md](CLI.md).
+Mercury requires a full Firefox Desktop build; artifact-build mode is disabled.
 
-Run the commands below from the Mercury repository root. Examples use a POSIX
-shell; on native Windows, invoke Mercury scripts with `py -3`, for example
-`py -3 bootstrap.py --win`.
+Examples use Bash from the Mercury repository root. On native Windows, use
+`py -3 mercury` in PowerShell; see [command invocation](CLI.md#run-commands-and-get-help).
 
-## Create the checkout
+## Checkout requirements
 
-`bootstrap.py` clones Firefox when the checkout does not exist, checks out the
-release declared by `release.json` as a detached HEAD, and runs Firefox's
-`mach bootstrap --application-choice browser`:
-
-```bash
-./bootstrap.py --linux
-```
-
-Use `--mac` or `--win` on the corresponding host. With no platform option, the
-script detects the host. The default checkout is `$HOME/firefox` on Linux and
-macOS and `/c/mozilla-source/firefox` (`C:\mozilla-source\firefox`) on Windows.
-Override it before running any Mercury command when necessary:
+Mercury and Firefox are separate repositories. `MOZ_SRC_DIR` selects the Firefox
+work-tree root; it defaults to `$HOME/firefox` on Linux/macOS or
+`C:\mozilla-source\firefox` on Windows. Set it before running Mercury if the
+checkout is elsewhere:
 
 ```bash
 export MOZ_SRC_DIR=/path/to/firefox
 ```
 
-In PowerShell, use:
+A normal checkout, linked Git worktree, or symlink to its root is supported.
+Bare repositories and subdirectories such as `firefox/browser` are rejected.
+`bootstrap` clones into a missing path; an existing directory must already be
+a Git worktree. Host selection and first-time setup are covered in
+[CLI.md](CLI.md#prepare-and-build-a-native-release).
 
-```powershell
-$env:MOZ_SRC_DIR = 'C:\path\to\firefox'
-py -3 bootstrap.py --win
-```
+`bootstrap` and all `source` commands require `origin` to match one of these
+accepted URLs exactly:
 
-An existing normal checkout or Git worktree is supported. Bare repositories
-are not valid build trees. All checkout-management commands require `origin`
-to point directly to Mozilla's official Firefox repository using one of the
-accepted HTTPS or SSH URLs. A personal fork or mirror configured as `origin`
-is deliberately rejected; it may be added under another remote name.
+- `https://github.com/mozilla-firefox/firefox.git`
+- `https://github.com/mozilla-firefox/firefox`
+- `git@github.com:mozilla-firefox/firefox.git`
 
-Rerunning `bootstrap.py` for an existing checkout fetches and attempts the
-requested checkout, but does not reset tracked changes, remove untracked files,
-or clobber build output. Use one of the restore commands below when the checkout
-has already been prepared or modified.
+Add a personal fork or mirror under a different remote name. These commands
+manage Firefox only; they do not update the Mercury or localization repositories.
 
-## Release pins and detached HEAD
+## Release pins and revision overrides
 
-`release.json` is the authoritative source for the Firefox version, release
-tag, exact source commit, and localization commit. The localization commit
-belongs to the separate l10n repository and does not select the main Firefox
-checkout.
+[`release.json`](../release.json) declares the Firefox version, release tag,
+exact source commit, and a separate localization commit. For normal release
+builds, leave `FIREFOX_REVISION` unset.
 
-`bootstrap.py`, `version.py`, and `tot.py` intentionally check Firefox out on a
-detached HEAD; `revert.py` preserves the current checkout state. Do not commit
-Mercury changes in the Firefox checkout. Product changes belong in Mercury's
-patches or explicit overlays; `setup.py` applies them to the disposable Firefox
-build tree.
+| Command | Selected revision | Fetches from origin | Cleans sources and active object directory | Runs host bootstrap |
+| --- | --- | --- | --- | --- |
+| `mercury bootstrap` | Release tag, or `FIREFOX_REVISION` | Yes | No | Yes |
+| `mercury source sync` | Release tag, or `FIREFOX_REVISION` | Yes | Yes | Yes |
+| `mercury source reset` | Current HEAD | No | Yes | No |
+| `mercury source tip` | `origin/main`, or `origin/$FIREFOX_REVISION` | Yes | Yes | Yes |
 
-`FIREFOX_REVISION` can temporarily override the revision selected by
-`bootstrap.py` or `version.py`:
+`bootstrap`, `sync`, and `tip` use detached HEAD. `reset` keeps the current
+commit and branch/detached state, but discards working-tree changes.
 
-```bash
-export FIREFOX_REVISION=<git-revision>
-./bootstrap.py --linux
-```
+For `bootstrap` and `sync`, `FIREFOX_REVISION` may name a locally resolvable Git
+revision after fetching. For `tip`, it must be a remote branch name such as
+`main`, without the `origin/` prefix; a commit hash or tag is not a substitute.
+`reset` ignores this variable.
 
-This override is intended for upstream investigation and porting work.
-`setup.py` still requires the exact Firefox commit pinned by `release.json` and
-will reject another tag, branch, or commit. Likewise, a checkout moved to the
-development tip by `tot.py` cannot use the current patch set until the patches
-are migrated and `release.json` is updated.
+When `sync` selects the configured release tag, it checks that the tag resolves
+to the pinned commit before cleaning the checkout. `bootstrap` checks out the
+selected revision without this commit comparison. In either case, `setup`
+requires HEAD to match the exact pinned commit; an override does not bypass
+that check. Porting to another release also requires updating the pins,
+patches, and other version-dependent inputs described in [PATCHES.md](PATCHES.md).
 
-Before returning to Mercury's pinned stable release, remove any override:
+## Cleanup scope
+
+**`source reset`, `source sync`, and `source tip` discard tracked modifications
+and untracked, non-ignored files in the Firefox checkout. They also remove the
+configured object directory's build output. Save source work and artifacts
+before running them.**
+
+The commands use `git reset --hard`, `git clean -fd`, and `mach clobber objdir`.
+Ignored files can remain, including Firefox's root `mozconfig`; other object
+directories are not automatically clobbered. The wrappers do not run
+`clobber python` or deliberately clear shared tool downloads and virtualenvs.
+They do not clean the Mercury repository.
+
+Rerunning `bootstrap` fetches and uses ordinary Git checkout behavior. It does
+not force-reset changes or clobber output: compatible changes may remain, and
+conflicting changes can stop the checkout. Use the table above to choose the
+appropriate restoration command.
+
+To return to the pinned release after saving any work you need:
 
 ```bash
 unset FIREFOX_REVISION
-./version.py
+./mercury source sync
 ```
 
-The PowerShell equivalent is:
+In PowerShell:
 
 ```powershell
 Remove-Item Env:FIREFOX_REVISION -ErrorAction SilentlyContinue
-py -3 version.py
+py -3 mercury source sync
 ```
 
-## Restore or change the checkout
-
-Choose the command according to the intended revision:
-
-| Command | Revision after completion | Fetch | Source cleanup | `mach clobber` | `mach bootstrap` |
-| --- | --- | --- | --- | --- | --- |
-| `bootstrap.py` | Pinned release or raw `FIREFOX_REVISION` | Yes | No | No | Yes |
-| `revert.py` | Current HEAD | No | Yes | Yes | No |
-| `version.py` | Pinned release or raw `FIREFOX_REVISION` | Yes | Yes | Yes | Yes |
-| `tot.py` | `origin/main` or `origin/$FIREFOX_REVISION` | Yes | Yes | Yes | Yes |
-
-`revert.py` is the shortest way to discard applied patches and overlays while
-remaining on the current revision:
+Git restoration happens before clobber and bootstrap. A failure in either
+later stage does not undo the Git changes. Inspect the checkout before retrying:
 
 ```bash
-./revert.py
+git -C "$MOZ_SRC_DIR" rev-parse HEAD
+git -C "$MOZ_SRC_DIR" status --short --untracked-files=all
 ```
 
-`version.py` fetches tags and restores the stable base. Unless
-`FIREFOX_REVISION` is unset, however, it checks out that override instead of
-the release tag:
+## Cross-profile maintenance
 
-```bash
-unset FIREFOX_REVISION
-./version.py
-```
+For an installed mozconfig that exactly matches a current Mercury Windows
+MSVC or macOS cross profile, source maintenance clobbers through a temporary
+configuration containing only its object-directory setting. It does not need
+the cross compiler, SDK, or PGO environment. Custom or outdated configurations
+use their normal mozconfig behavior and may still require those variables.
 
-`tot.py` is for inspecting or beginning a port to an upstream development
-branch. Its override is interpreted as a remote branch name and is checked out
-as `origin/$FIREFOX_REVISION`; it is not an arbitrary commit expression:
+Bootstrap uses a temporary empty mozconfig. If `MOZBUILD_STATE_PATH` points
+to the exported Mercury cross-tool installation, the wrapper removes that
+setting from the bootstrap child. Source-maintenance children also use managed
+Python settings to avoid optional native-package conflicts. These adjustments
+do not rewrite the installed mozconfig or change the calling shell.
 
-```bash
-unset FIREFOX_REVISION
-./tot.py
-```
+## Prepare and isolate build trees
 
-> **Warning:** `revert.py`, `version.py`, and `tot.py` run
-> `git reset --hard` and `git clean -fd` in the Firefox checkout. They delete
-> tracked modifications and untracked, non-ignored files. They also run
-> `mach clobber`, which removes the configured object directory. They never
-> modify the Mercury repository.
+After creating or restoring the pinned checkout, rerun `setup` with the intended
+profile. It reapplies Mercury patches and overlays and replaces the mozconfig.
+`setup --check` validates preparation inputs without applying them or selecting
+a configuration. See [profile selection](CLI.md#choose-a-build-profile).
 
-Git-ignored source-tree files are not removed by `git clean -fd`. In
-particular, Firefox ignores the root `mozconfig`, so a previously selected
-configuration can remain until the next `setup.py` call replaces it. The
-restore commands should therefore be followed by `setup.py` before building
-Mercury again.
+Changing CPU or platform profiles on the same Firefox version normally needs
+only `setup`, not `source sync`. Use separate Firefox checkouts or worktrees for
+concurrent builds: each needs its own source files, mozconfig, and object
+directory. Linked worktrees share Git metadata and remotes.
 
-## Prepare Mercury
-
-After creating or restoring the pinned Firefox checkout, apply Mercury's
-patches, overlays, and selected build configuration:
-
-```bash
-./setup.py --linux
-./build.py
-```
-
-Choose the platform or CPU profile documented in
-[Building Mercury](BUILDING.md). Use `./setup.py --check` first when only
-validation is wanted.
+Keep product changes in Mercury's patches or explicit overlays so they can be
+reapplied. A custom commit in the Firefox build tree changes HEAD and fails the
+pinned-commit check. Build-record requirements after input changes are covered
+in [BUILDING.md](BUILDING.md#build-records-and-input-changes).

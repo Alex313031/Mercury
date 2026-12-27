@@ -1,197 +1,166 @@
-<img src="../browser/branding/mercury/default256.png" width="144">
+# Mercury patches and source overlays <img src="assets/patches.png" width="32">
 
-# Mercury patch manifest <img src="assets/patches.png" width="32">
+Mercury applies focused patches and product-owned files to the Firefox commit
+pinned in [`release.json`](../release.json). This guide documents their ownership
+and maintenance. For preparation commands and profile selection, see
+[CLI.md](CLI.md#choose-a-build-profile).
 
-## Current patch layout
+## Patch manifest and roles
 
-The patches in the stable `patches/firefox/` path currently apply only to
-`FIREFOX_153_0_3_RELEASE` (`0c39e9282688363f5028d0541c17784f7fa5117c`).
+[`patches/manifest.json`](../patches/manifest.json) defines application order for
+[`patches/firefox/`](../patches/firefox/). Every `.patch` file must appear exactly
+once; missing, duplicate, or unlisted files are rejected. Keep the stable path
+when upgrading Firefox and use Git history for older patch sets.
 
-Git history preserves earlier patch sets; upgrading Firefox replaces or rebases
-the files in this directory instead of introducing another versioned path.
-`patches/manifest.json` is the machine-readable source for application order
-and feature roles. Every `.patch` file must appear exactly once. Consumers use
-the `l10n-reference`, `localized-repackage`, `debian-repackage`, and
-`windows-sfx` roles instead of depending on individual filenames.
+`mercury setup` checks the pinned HEAD, required inputs, and patch applicability
+before making changes. It applies pending patches in manifest order and skips
+patches whose reverse-apply check shows they are already installed. Every patch
+is applied, including entries with an empty `roles` list.
 
-Every declared patch is applied by `setup.py` in manifest order, including
-patches whose `roles` list is empty. A role is an additional stable interface
-for a specialized consumer; it is not an application filter:
+`setup --check` performs the preparation checks without applying patches,
+copying overlays, or installing a mozconfig. It can succeed with pending
+patches; it does not certify an already prepared checkout or run configure.
 
-| Role | Consumer and requirement |
+Roles identify related changes and support specialized consumers:
+
+| Role | Current use |
 | --- | --- |
-| `l10n-reference` | `prepare_l10n.py` verifies that patches defining the controlled `en-US` reference messages are applied |
-| `localized-repackage` | `repackage_locales.py` verifies all patches required for localized archives, installers, and language packs |
-| `debian-repackage` | `make_deb.py` verifies the Firefox Debian repackager changes it depends on |
-| `windows-sfx` | The Windows SFX rebuild workflow selects the editable 7-Zip resource patch |
+| `l10n-reference` | `l10n prepare` selects these patches and requires them to be applied before reading English reference messages |
+| `localized-repackage` | Groups changes needed by localized archives, installers, and XPIs; `l10n repack` currently requires the full patch manifest |
+| `debian-repackage` | Identifies Debian repackager changes; `mercury deb` currently requires the full patch manifest |
+| `windows-sfx` | The Windows SFX rebuild workflow selects exactly one patch for the self-extractor resources |
+
+The full-manifest checks used by build and packaging wrappers are implemented
+in [`configured_checkout`](../mercury_tools/firefox_build.py). Roles do not
+limit what `setup` applies.
+
+## Current patches
+
+The following table follows manifest order:
 
 | Patch | Purpose |
 | --- | --- |
-| `mercury-default-preferences.patch` | Audited Mercury preference defaults |
-| `mercury-customizable-ui.patch` | Mercury toolbar defaults and UI migrations |
-| `mercury-app-branding.patch` | Mercury title for early Windows launcher errors |
-| `mercury-distribution-policy.patch` | Package Mercury's `distribution/policies.json` |
-| `mercury-build-configuration.patch` | Select Mercury branding and build-time product options, including its Firefox-compatible UA name and isolated profile through `imply_option` |
-| `mercury-default-bookmarks.patch` | Mercury's default toolbar bookmarks on the Firefox 153 template |
-| `mercury-windows-installer.patch` | Windows installer branding, MSIX color, isolated reset marker, and disabled Mozilla uninstall survey |
-| `mercury-localization.patch` | Mercury-specific About dialog and network error wording |
-| `mercury-lto-tuning.patch` | Raise Clang's ThinLTO import instruction limit for Mercury performance builds |
-| `mercury-avx-runtime-detection.patch` | Keep Firefox's AVX helper available when BMI or BMI2 still requires runtime detection, allowing AVX2 builds to retain compatibility with CPUs that lack those optional extensions |
-| `mercury-skia-avx2-compatibility.patch` | Select Skia's ML3 default implementation only when AVX2, FMA, F16C, BMI, and BMI2 are all guaranteed; minimal AVX2 builds retain runtime ML3 dispatch without requiring those optional extensions |
-| `mercury-git-source-provenance.patch` | Generate Firefox's source metadata from a Git checkout's normalized origin URL and exact HEAD so official local packages receive a valid sourcestamp without version-coupled mozconfig values |
-| `mercury-devtools-branding.patch` | Use Mercury branding for the local `about:debugging` runtime without replacing remote Firefox and Fenix channel icons |
-| `debian-package-identity.patch` | Give Firefox's application and language-pack Debian repackagers Mercury package/install identities and generate localized desktop entries from Mercury branding |
-| `mercury-plugin-container-branding.patch` | Use Mercury's company name in the Windows `plugin-container.exe` version resource |
-| `mercury-langpack-identity.patch` | Give Mercury language packs product-specific names and IDs, export the ID host to runtime constants, and keep fallback plus optional crash-reporter and MSIX code paths consistent |
-| `mercury-profileserver-software-rendering.patch` | Make PGO profile generation independent of target GPU and driver availability |
-| `mercury-windows-sfx-branding.patch` | Brand the Windows 7-Zip self-extractor source and report Mercury's Windows 10 minimum |
+| [mercury-default-preferences.patch](../patches/firefox/mercury-default-preferences.patch) | Mercury preference defaults; see [PREFERENCES.md](PREFERENCES.md) |
+| [mercury-customizable-ui.patch](../patches/firefox/mercury-customizable-ui.patch) | Toolbar defaults and UI migrations |
+| [mercury-app-branding.patch](../patches/firefox/mercury-app-branding.patch) | Mercury title for early Windows launcher errors |
+| [mercury-onboarding-branding.patch](../patches/firefox/mercury-onboarding-branding.patch) | Mercury loading logo and reduced-motion-aware pulse; updates SCSS and both packaged CSS copies |
+| [mercury-distribution-policy.patch](../patches/firefox/mercury-distribution-policy.patch) | Package `distribution/policies.json` |
+| [mercury-build-configuration.patch](../patches/firefox/mercury-build-configuration.patch) | Branding, product options, Firefox-compatible UA name, and Mercury profile directory |
+| [mercury-default-bookmarks.patch](../patches/firefox/mercury-default-bookmarks.patch) | Default toolbar bookmarks |
+| [mercury-windows-installer.patch](../patches/firefox/mercury-windows-installer.patch) | Installer branding, reinstall/reset identity, MSIX color, and removal of the Mozilla uninstall-survey UI |
+| [mercury-localization.patch](../patches/firefox/mercury-localization.patch) | English About attribution and network-error wording |
+| [mercury-mozilla-products-branding.patch](../patches/firefox/mercury-mozilla-products-branding.patch) | Scoped Mozilla/Firefox terms for the More from Mozilla settings page |
+| [mercury-lto-tuning.patch](../patches/firefox/mercury-lto-tuning.patch) | Raise the Clang ThinLTO import instruction limit |
+| [mercury-avx-runtime-detection.patch](../patches/firefox/mercury-avx-runtime-detection.patch) | Retain the AVX helper when BMI/BMI2 still need runtime detection |
+| [mercury-skia-avx2-compatibility.patch](../patches/firefox/mercury-skia-avx2-compatibility.patch) | Require FMA, F16C, BMI, and BMI2 before selecting Skia's stronger AVX2 baseline at compile time |
+| [mercury-git-source-provenance.patch](../patches/firefox/mercury-git-source-provenance.patch) | Generate source metadata from normalized Git origin and exact HEAD |
+| [mercury-devtools-branding.patch](../patches/firefox/mercury-devtools-branding.patch) | Mercury icon for the local `about:debugging` runtime; retain remote browser/channel icons |
+| [debian-package-identity.patch](../patches/firefox/debian-package-identity.patch) | Debian application/langpack identities, installation paths, and localized desktop entries |
+| [mercury-plugin-container-branding.patch](../patches/firefox/mercury-plugin-container-branding.patch) | Windows `plugin-container.exe` company metadata |
+| [mercury-langpack-identity.patch](../patches/firefox/mercury-langpack-identity.patch) | Mercury XPI names/IDs, runtime constants, and language fallback lookup |
+| [mercury-profileserver-software-rendering.patch](../patches/firefox/mercury-profileserver-software-rendering.patch) | Force software WebRender during local PGO training |
+| [mercury-windows-sfx-branding.patch](../patches/firefox/mercury-windows-sfx-branding.patch) | Windows self-extractor branding and minimum-OS message |
 
-The langpack identity patch also updates crash-reporter lookup and MSIX
-repackaging code so those optional paths use Mercury's extension ID. Current
-Mercury mozconfigs disable the crash reporter, and the primary release workflow
-does not produce MSIX packages; these changes preserve compatibility rather
-than describe currently published artifacts.
+Some patches keep optional upstream paths consistent with Mercury's identity,
+including MSIX and crash-reporter language-pack lookup. Their presence does not
+enable those release formats or features: current profiles disable the crash
+reporter, and the primary Windows release workflow produces ZIPs and full EXE
+installers. Supported outputs are described in [RELEASING.md](RELEASING.md).
 
 ## Firefox source overlays
 
-`setup.py` keeps its source overlays in the explicit `FILE_OVERLAYS` and
-`DIRECTORY_OVERLAYS` allowlists. There is no separate overlay manifest. It
-never recursively copies the repository's `app/`, `browser/`, or
-`other-licenses/` trees over Firefox. `browser/branding/mercury/` is the only
-directory-level overlay; every other source overlay is copied as an individual
-file. Mercury-owned files remain as overlays only where a patch is not the
-appropriate representation:
+[`mercury_tools/setup.py`](../mercury_tools/setup.py) owns the `FILE_OVERLAYS`
+and `DIRECTORY_OVERLAYS` allowlists. These are the complete source mappings:
 
-- `app/mercury.exe.manifest`: selected automatically for `mercury.exe` by the
-  Windows build rules.
-- `app/module.ver`: eight-line Windows branding resource. It remains an overlay
-  because it supplies product-owned version metadata for `mercury.exe`. Its
-  copyright and trademark values intentionally use ASCII because Firefox 153's
-  resource generator reads `module.ver` as Latin-1.
-- `app/distribution/policies.json`: independently maintained product policy.
-- `browser/branding/mercury/`: independently maintained Mercury artwork and
-  branding resources, rebased on Firefox 153's `unofficial` branding layout.
-  Source mapping and manual regeneration notes for derived branding resources
-  live under `browser/branding/mercury/source/`.
-  Mercury's two-layer Icon Composer source is maintained under
-  `browser/branding/mercury/macos/AppIcon.icon`. The manually dispatched
-  `.github/workflows/rebuild-macos-assets-car.yml` workflow compiles it with a
-  pinned Xcode toolchain, validates the `AppIcon` catalog, and uploads the
-  generated `Assets.car` and provenance sidecars without modifying the
-  repository. The validated catalog is checked in beside `firefox.icns` and is
-  copied and packaged by Firefox 153's native macOS rules. `CFBundleIconName`
-  selects its `AppIcon` entry on current macOS releases, while `firefox.icns`
-  remains the legacy fallback. Firefox/Nightly `Assets.car` files must never
-  be copied into Mercury branding. Standard ten-rendition sources for the
-  legacy application, document-association, and DMG volume icons live in
-  `browser/branding/mercury/macos/{LegacyAppIcon,DocumentIcon,DiskIcon}.iconset`.
-  The manually dispatched
-  `.github/workflows/rebuild-macos-legacy-icons.yml` workflow compiles and
-  round-trip-validates `firefox.icns`, `document.icns`, and `disk.icns` with
-  Apple's `iconutil`, then uploads them and their provenance files as artifacts
-  without changing the repository.
-- `other-licenses/7zstub/firefox/{7zSD.Win32.sfx,7zSD.ARM64.sfx,setup.ico}`:
-  product-branded binary inputs for Firefox's full Windows installer. The two
-  SFX executables are checked in because Firefox packaging also consumes
-  prebuilt stubs and must work without a separately configured Visual Studio
-  toolchain. Their editable resource changes use the `windows-sfx` role; see the
-  adjacent `README.mercury` for provenance and rebuild requirements. The
-  manually dispatched `.github/workflows/rebuild-windows-sfx.yml` workflow
-  performs the pinned Firefox checkout, x86/ARM64 rebuild, validation,
-  attestation, and artifact upload without modifying the repository.
+| Mercury source | Firefox destination |
+| --- | --- |
+| `app/mercury.exe.manifest` | `browser/app/mercury.exe.manifest` |
+| `app/module.ver` | `browser/app/module.ver` |
+| `app/distribution/policies.json` | `browser/app/distribution/policies.json` |
+| `other-licenses/7zstub/firefox/7zSD.Win32.sfx` | `other-licenses/7zstub/firefox/7zSD.Win32.sfx` |
+| `other-licenses/7zstub/firefox/7zSD.ARM64.sfx` | `other-licenses/7zstub/firefox/7zSD.ARM64.sfx` |
+| `other-licenses/7zstub/firefox/setup.ico` | `other-licenses/7zstub/firefox/setup.ico` |
+| `browser/branding/mercury/` | `browser/branding/mercury/` (whole directory) |
 
-## Build configuration inputs
+`setup` replaces the branding directory as a unit, removing stale destination
+files. Other overlays are copied individually. Keep edits in the Mercury
+sources because rerunning setup overwrites their Firefox destinations.
+There is no recursive overlay of the parent `app/`, `browser/`, or
+`other-licenses/` trees.
 
-After applying patches and overlays, `setup.py` copies the selected file from
-`mozconfigs/` to the Firefox root as `mozconfig` and copies `mozconfigs/ga` as
-`ga`. These are product build-configuration inputs, not Firefox source overlays
-and not entries in `patches/manifest.json`.
+`app/module.ver` supplies product-owned Windows version metadata; preserve its
+ASCII branding fields and compatible encoding. Firefox's build rules consume
+the Mercury executable manifest and generate the remaining application metadata
+from upstream templates. Product changes to other upstream files belong in
+focused patches rather than copied source files.
 
-## Release assembly inputs
+## Policy, configuration, and release inputs
 
-The following files are consumed after Firefox source preparation and are not
-copied into the source tree by the overlay allowlists:
+The extension dependency record
+[`app/distribution/extensions-lock.json`](../app/distribution/extensions-lock.json)
+accompanies `policies.json`. During setup, Mercury checks its schema and hash
+formats and requires the policy's installation URL list to match the lock in
+order. Setup does not download XPIs or verify their bytes against these hashes.
+The lock itself is not copied into Firefox; update it together with extension
+policy changes.
 
-- `packaging/portable/{linux,windows}/`: auditable launchers used by
-  `make_portable.py` after Firefox produces its native Linux TAR or Windows ZIP.
-  The old root `portable/` directory and its opaque `shc`-generated Linux
-  executable were removed.
-- `packaging/debian/` and `packaging/debian-langpack/`: Mercury templates for
-  Firefox's native `mach repackage deb` and `mach repackage deb-l10n` commands.
+After patches and overlays, setup copies the selected `mozconfigs/` file to
+Firefox's root `mozconfig`, and `mozconfigs/ga` to the root `ga`. These are
+separate configuration inputs. CPU tuning and optimization policy belong in
+mozconfigs; cross-toolchain inputs belong in `build-config/`. See
+[BUILDING.md](BUILDING.md) for their build-record requirements.
 
-## Removed legacy overlays
+[`packaging/`](../packaging/) templates and portable launchers are consumed
+when assembling packages and are not source overlays. The external translation
+catalog [`l10n/translations.json`](../l10n/translations.json) is applied to a
+separate localization workspace. Locale sets come from the pinned Firefox
+changesets file; review states and Mozilla product attribution are documented
+in [LOCALIZATION.md](LOCALIZATION.md).
 
-The obsolete Firefox 129 overlays `app/Makefile.in`, `app/application.ini`, and
-`app/splash.rc` were removed. Firefox 153 generates `application.ini` from
-`build/application.ini.in` and automatically embeds the executable manifest.
+## Generated branding and installer inputs
 
-The obsolete Firefox 129 copies of `build/application.ini.in` and
-`build/moz.configure/{lto-pgo,toolchain}.configure`, plus the unused
-`build/codename.txt`, were removed. Mercury's CPU and optimization flags remain
-in the platform mozconfigs; the only retained build-system source change is the
-release-targeted ThinLTO tuning patch above.
+Normal builds consume the checked-in artwork, macOS catalogs/icons, and
+Windows SFX binaries. Changing an editable design or resource patch does not
+regenerate those files automatically.
 
-The Firefox 129 whole-file `toolkit/moz.configure` overlay was also removed.
-Its only Mercury-specific delta enabled JPEG XL outside Nightly, which Firefox
-153 already does upstream. Language-pack identity changes now live in patch
-`mercury-langpack-identity.patch`, without replacing thousands of current
-toolkit configuration lines.
+| Inputs and outputs | Rebuild workflow |
+| --- | --- |
+| `macos/AppIcon.icon` to `Assets.car` within the Mercury branding tree | [rebuild-macos-assets-car.yml](../.github/workflows/rebuild-macos-assets-car.yml) |
+| `macos/{LegacyAppIcon,DocumentIcon,DiskIcon}.iconset` to the three ICNS files | [rebuild-macos-legacy-icons.yml](../.github/workflows/rebuild-macos-legacy-icons.yml) |
+| Pinned Firefox 7zstub source, `windows-sfx` patch, and `setup.ico` to both SFX binaries | [rebuild-windows-sfx.yml](../.github/workflows/rebuild-windows-sfx.yml) |
 
-The old whole-file overlays under `browser/base`, `browser/components`,
-`browser/installer`, `browser/locales`, and the top level of `browser/` were
-removed. Product changes to current Firefox files now live in the
-release-targeted patches above; only `browser/branding/mercury/` remains as a
-browser overlay.
+These workflows are manually dispatched. They validate and upload generated
+artifacts with provenance; they do not commit replacements to the repository.
+Review the output, update the checked-in inputs and their provenance together,
+and verify their appearance or installer behavior on the target platform.
 
-The seven duplicated `devtools/client/themes/images/aboutdebugging-*.svg`
-overlays were removed. They replaced every remote Firefox and Fenix channel
-icon with the Mercury logo. `mercury-devtools-branding.patch` instead points
-only the local `about:debugging` sidebar entry at Mercury's shared branding
-resource and leaves upstream remote-runtime icons intact.
+Source mapping, formats, and regeneration details are maintained beside the
+assets in the [branding source notes](../browser/branding/mercury/source/README.md),
+[macOS icon notes](../browser/branding/mercury/macos/README.md), and
+[Windows SFX notes](../other-licenses/7zstub/firefox/README.mercury).
+Rebuild SFX inputs when the underlying 7zstub source or Mercury resource inputs
+change. The self-extractor used by the full EXE installer is separate from
+Firefox's optional downloading stub installer, which Mercury does not enable.
 
-The old `ipc/app/module.ver` overlay differed from Firefox only in the Windows
-company-name field. `mercury-plugin-container-branding.patch` now carries that
-product-specific change while preserving the rest of Firefox 153's
-`plugin-container.exe` version resource. Git encodes this one-line change as a
-binary patch only because the upstream file is stored with unnormalized CRLF
-line endings.
+## Maintaining the patch set
 
-The Firefox 129 `netwerk/protocol/http/nsHttpHandler.cpp` overlay differed from
-its upstream baseline by one User-Agent compatibility line. Firefox 153 owns
-`MOZ_APP_UA_NAME` and `MOZ_APP_PROFILE` as project flags, so
-`mercury-build-configuration.patch` now supplies `Firefox` and `mercury`
-through `imply_option`. The native HTTP handler therefore recognizes Mercury
-as Firefox-compatible without a C++ patch, and the obsolete handler patch was
-removed.
+1. Start from the Firefox commit selected by `release.json`. For an upgrade,
+   rebase or replace product changes against the new upstream files and remove
+   changes now supplied upstream.
+2. Keep the patch directory and manifest in sync, including application order
+   and roles. Choose a patch for an upstream code change and an explicit overlay
+   for an independently maintained product file.
+3. Preserve patch bytes and line endings. Existing Windows resource patches
+   include Git binary deltas; the repository's
+   [`.gitattributes`](../.gitattributes) keeps patch files at LF. Preserve those
+   deltas and the target resources' encoding when rebasing.
+4. Run `setup --check` with the intended profile to check preparation inputs.
+   Apply setup and perform compilation, packaging, and target-runtime checks
+   separately; a clean patch check is only one stage of validation.
+5. Regenerate affected derived assets, update their provenance, and review
+   configuration, packaging, and localization inputs affected by the change.
+   Changes to localization references require a fresh workspace; build and
+   artifact reuse rules are in [BUILDING.md](BUILDING.md#build-records-and-input-changes).
 
-The old whole-file profileserver preference overlay was replaced by
-`mercury-profileserver-software-rendering.patch`, which carries only Mercury's
-still-valid software-rendering preference on the Firefox 153 profileserver
-defaults.
-
-The old recursive `other-licenses/` overlay was removed. Mercury does not
-replace Firefox's copy of the LZMA SDK or its build projects. Setup now copies
-only the two product-branded prebuilt SFX executables and their source icon;
-the `resource.rc` changes are applied to Firefox 153 by the patch carrying the
-`windows-sfx` role. The prebuilt executables must be regenerated whenever the
-pinned Firefox 7zstub source changes.
-
-Mercury does not enable Firefox's Windows stub installer. Releases contain
-multiple CPU-specific installers and do not provide the single signed payload
-and certificate identity required by the upstream stub download flow.
-
-Mercury's Debian packages use Firefox's `mach repackage deb` and
-`mach repackage deb-l10n` implementations. Product-specific templates live in
-`packaging/debian/` and `packaging/debian-langpack/`. Firefox's localized
-desktop generator supplies the application entry. `make_deb.py` requires
-`L10NBASEDIR` and validates the prepared Mercury localization marker and
-content before invoking it. The old committed `dist/` root filesystem and its
-duplicated icons, compressed documentation, static dependency list, and legacy
-MIME registration were removed.
-
-External-locale Mercury translations are maintained in the unified
-`l10n/translations.json` catalog. Each entry declares `reviewed` or
-`machine-draft` status and the exact translation target. `prepare_l10n.py`
-merges this catalog into an isolated checkout of Firefox 153's pinned
-localization repository; no locale-specific patch directory or separate locale
-allowlist is required. See [`LOCALIZATION.md`](LOCALIZATION.md).
+Source restoration commands can discard local changes and build output; see
+[GIT_SETUP.md](GIT_SETUP.md#cleanup-scope) before restoring a prepared tree.

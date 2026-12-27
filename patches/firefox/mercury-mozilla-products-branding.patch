@@ -1,0 +1,48 @@
+diff --git a/browser/locales/en-US/browser/preferences/moreFromMozilla.ftl b/browser/locales/en-US/browser/preferences/moreFromMozilla.ftl
+--- a/browser/locales/en-US/browser/preferences/moreFromMozilla.ftl
++++ b/browser/locales/en-US/browser/preferences/moreFromMozilla.ftl
+@@ -4,12 +4,12 @@
+ 
+ ## These strings are used in the about:preferences moreFromMozilla page
+ 
+-more-from-moz-title2 = More from { -vendor-short-name }
+-  .title = More from { -vendor-short-name }
++more-from-moz-title2 = More from { -more-from-mozilla-vendor-name }
++  .title = More from { -more-from-mozilla-vendor-name }
+ more-from-moz-page-header =
+-    .heading = More from { -vendor-short-name }
++    .heading = More from { -more-from-mozilla-vendor-name }
+ more-from-moz-firefox-mobile =
+-    .label = { -brand-product-name } for Mobile
++    .label = { -more-from-mozilla-product-name } for Mobile
+     .description = The mobile browser that puts your privacy first.
+ 
+ more-from-moz-learn-more-link = Learn more
+@@ -22,8 +22,8 @@
+ 
+ ## These strings are for the Mozilla New Products card in about:preferences moreFromMozilla page
+ 
+-more-from-moz-new-products-title = { -vendor-short-name } New Products
+-more-from-moz-new-products-description = Discover the latest products from { -vendor-short-name }.
++more-from-moz-new-products-title = { -more-from-mozilla-vendor-name } New Products
++more-from-moz-new-products-description = Discover the latest products from { -more-from-mozilla-vendor-name }.
+ more-from-moz-new-products-button = See new products
+ 
+ ## These strings are for the config-based (SRD) moreFromMozilla page using
+@@ -62,7 +62,7 @@
+     .description = Browser governance for regulated and security-sensitive organizations.
+ 
+ more-from-moz-new-products-card2 =
+-    .label = { -vendor-short-name } New Products
++    .label = { -more-from-mozilla-vendor-name } New Products
+     .description = Explore our latest ideas and experimental technologies.
+ 
+ more-from-moz-mozilla-monitor-box-link =
+@@ -85,3 +85,7 @@
+ 
+ more-from-moz-new-products-box-link =
+     .label = See new products
++
++# These products belong to Mozilla, independently of the browser branding.
++-more-from-mozilla-vendor-name = Mozilla
++-more-from-mozilla-product-name = Firefox

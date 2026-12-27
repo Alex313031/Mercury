@@ -1,149 +1,191 @@
 # Building Mercury <img src="assets/build_light.svg#gh-dark-mode-only"> <img src="assets/build_dark.svg#gh-light-mode-only">
 
-Mercury is built from a Firefox Git checkout plus release-targeted patches and
-a small explicit set of product-owned files. The scripts default to
-`$HOME/firefox` on Linux and macOS, and `/c/mozilla-source/firefox` on Windows.
-Set `MOZ_SRC_DIR` when the checkout is elsewhere.
-
-Run the commands in this document from the Mercury repository root. Examples
-use a POSIX shell. In native Windows PowerShell, replace invocations such as
-`./setup.py` with `py -3 setup.py` and set environment variables with syntax
-such as `$env:MOZ_SRC_DIR = 'C:\mozilla-source\firefox'`.
+This document covers build requirements, optimization policy, parallelism,
+and the checks used to reuse compiled binaries and publish packages. For
+commands and profile selection, start with the [command guide](CLI.md).
+Runtime OS and CPU requirements are in [SYSTEM_REQUIREMENTS.md](SYSTEM_REQUIREMENTS.md).
 
 ## Prerequisites
 
-Install Git and Python 3, then let Firefox bootstrap the platform toolchain:
+Install Git and Python 3. `mercury bootstrap` obtains the pinned Firefox source
+and runs Firefox's full Desktop bootstrap for the host. Mercury builds its own
+C++ and Rust code; Firefox artifact-build mode is disabled in every profile.
+See [GIT_SETUP.md](GIT_SETUP.md) for checkout management.
+
+| Build route | Host and additional preparation |
+| --- | --- |
+| Native Linux, Windows, or macOS | Run bootstrap on that host and satisfy its platform dependencies. |
+| Linux to Windows | Linux x86-64; `windows prepare` deploys locked tools, Microsoft SDK, and official PGO. Host tools include `zstd`, `cabextract`, and `msiextract` (from `msitools` on Debian). |
+| Linux to macOS | Linux x86-64; `macos prepare` deploys locked tools, Apple SDK, both PGO profiles, and DMG tools. Host tools include `zstd`, `cpio`, and `rsync`. |
+
+Both cross-tool preparation commands need a Python installation with
+`tarfile.data_filter` support. Firefox bootstrap does not replace these extra
+host dependencies. Tool versions, SDK differences, caches, and deployment
+checks are documented in [Windows cross-builds](WINDOWS_CROSS.md) and
+[macOS cross-builds](MACOS_CROSS.md).
+
+Debian packaging additionally requires `dpkg-dev` and a `debhelper-compat (= 13)`
+build dependency. `lintian` and `desktop-file-utils` can be used for package
+validation. The Debian rules preserve compiled browser binaries by skipping
+`dh_dwz` and `dh_strip`; Debian packaging also requires a prepared
+`L10NBASEDIR` for localized desktop entries.
+
+EXE and DMG payload inspection requires `7zz` or `7z` with support for the
+actual container format. Cross deployments supply `7zz` automatically;
+native packaging environments must make a suitable tool available on PATH.
+
+## Source and configuration inputs
+
+Mercury and Firefox are separate Git repositories. `MOZ_SRC_DIR` selects the
+Firefox work-tree root. Keep product changes in Mercury's patches and overlays
+so `setup` can reapply them after restoring the Firefox checkout.
+
+| Input | Responsibility |
+| --- | --- |
+| [`release.json`](../release.json) | Firefox version, exact source commit, and localization commit. |
+| [`patches/manifest.json`](../patches/manifest.json) | Ordered Firefox patches and their feature roles. |
+| [`mozconfigs/`](../mozconfigs/) | Target, CPU baseline, optimization, branding, and packaging options. |
+| [`build-config/windows-cross.json`](../build-config/windows-cross.json) | Locked Windows cross tools, SDK inputs, and official PGO. |
+| [`build-config/macos-cross.json`](../build-config/macos-cross.json) | Locked macOS cross tools, SDK, and architecture-specific PGO. |
+
+`setup` checks the pinned Firefox commit, applies the patch manifest, copies
+explicit product-owned files, and installs the selected mozconfig. It does
+not recursively overlay `app/` or `browser/`. Overlay ownership and extension
+policy locks are described in [PATCHES.md](PATCHES.md).
+
+`setup --check` validates source preparation inputs without modifying the
+checkout. It does not prove that compilers, SDKs, or PGO files are usable.
+Cross-tool `check` commands inspect the deployed environment; `configure`
+commands run the target's configuration and compiler probes. Full compilation,
+packaging, and target-system execution remain separate validation steps.
+
+The build wrappers require the mozconfig installed by `setup`. Leave
+`MOZCONFIG` unset or pointing to that file. After updating a repository
+mozconfig, rerun `setup` with the intended profile rather than editing the
+copied configuration. Use separate Firefox worktrees for concurrent targets;
+sequential profile switching and object-directory rules are in
+[CLI.md](CLI.md#choose-a-build-profile).
+
+## Optimization and CPU profiles
+
+All release profiles enable LTO. Native Linux x86-64 and Windows x86-64
+profiles train PGO locally. Linux ARM64 and native macOS profiles use LTO
+without PGO. Debug profiles retain an AVX baseline and use neither PGO nor LTO.
+
+Windows MSVC cross releases consume locked official Windows PGO with full
+cross-language LTO. macOS cross releases consume separate x64/ARM64 profiles
+with Thin cross-language LTO. They use `--enable-profile-use=cross`, without
+running a local training pass. Keep the profile, compiler, SDK, and release
+pins together; a profile that can be read is not proof of performance gains.
+The release matrix and localization reuse policy are in
+[RELEASING.md](RELEASING.md#release-model).
+
+The x86 profiles use these C/C++ scheduling choices:
+
+| Profile | Tuning |
+| --- | --- |
+| SSE3 | No explicit CPU tuning override |
+| SSE4 | Core 2 |
+| AVX | Sandy Bridge |
+| AVX2 | Skylake |
+
+C/C++ and Rust receive matching explicit x86 instruction-set baselines, with
+floating-point contraction disabled. Tuning is distinct from the required
+instruction set; the full feature lists are in
+[SYSTEM_REQUIREMENTS.md](SYSTEM_REQUIREMENTS.md#x86-release-variants).
+Linux ARM64 uses ARMv8-A with Cortex-A72 tuning; macOS ARM64 uses Apple M1.
+
+`check-simd` checks the machine on which it runs. Run it on the intended x86
+runtime machine; local PGO training also needs a machine that can run the
+training browser. A cross-build host does not need the target's AVX/AVX2
+baseline merely to emit that code, although it must support its host tools.
+
+## Build parallelism
+
+Set make parallelism in the shell used for the build:
 
 ```bash
-./bootstrap.py --linux
+export MOZ_MAKE_FLAGS="-j8"
 ```
 
-Use `--mac` or `--win` on the corresponding platform. `bootstrap.py` runs
-Firefox's `mach bootstrap`, so a separately maintained system-package list is
-not required. See [Firefox Git setup](GIT_SETUP.md) for checkout and revision
-management.
+`-j 8` is also supported. Choose a positive job count based on available memory
+and load. An unset or empty value leaves Firefox's automatic parallelism in
+effect. Every Mercury mozconfig imports these flags, including cross, debug,
+PGO, and localization configurations.
 
-Debian packaging additionally requires `dpkg-dev` and `debhelper`. `lintian`
-and `desktop-file-utils` are recommended for package validation.
+Once the current mozconfig has been installed by `setup`, changing this
+variable is enough; subsequent mach invocations read the new value. There is
+no need to copy or edit the mozconfig for each job-count change.
 
-## Prepare the source
+The setting also reaches make steps used by `package` and `l10n repack`.
+It does not set locale-level concurrency or cap every compiler/linker thread.
+Reduce it if concurrent compilation exceeds available memory, especially when
+building optimized profiles. See [CLI.md](CLI.md#set-directories-and-parallelism)
+for the other user-facing environment variables.
 
-`setup.py` reads the pinned Firefox release from `release.json`, verifies that
-base, applies every patch in the order declared by `patches/manifest.json`,
-synchronizes only the explicitly listed Mercury-owned files, and installs the
-selected mozconfig:
+## Build records and input changes
 
-```bash
-./setup.py
-```
+`build`, `package`, and `run` verify the pinned source, applied patches,
+branding overlays, and active profile. Source edits outside required patch
+hunks are allowed and are included in the build-input digest.
 
-Select the target explicitly when the default Linux AVX release is not wanted:
+A successful `mercury build` writes `mercury-build.json` in its object directory
+with the BuildID and input identity. `package` and `run` require a matching
+record. Builds made only through direct `mach` commands do not create this
+record; run `mercury build` before using the release wrappers.
 
-| `setup.py` profile | Target | Configuration |
-| --- | --- | --- |
-| `--linux` | Linux x86-64 | AVX release (default) |
-| `--sse3`, `--sse4`, `--avx2` | Linux x86-64 | CPU-specific release |
-| `--arm64`, `--raspi` | Linux ARM64 | Cortex-A72 release; the options are aliases |
-| `--debug` | Linux x86-64 | AVX debug build |
-| `--win` | Native Windows x86-64 | AVX release |
-| `--win-sse3`, `--win-sse4`, `--win-avx2` | Native Windows x86-64 | CPU-specific release |
-| `--win-debug` | Native Windows x86-64 | AVX debug build |
-| `--cross`, `--cross-avx2` | Windows x86-64 from Linux | MinGW AVX or AVX2 release |
-| `--mac`, `--mac-arm` | Native macOS | x86-64 AVX2 or Apple Silicon release |
-| `--mac-cross`, `--mac-arm-cross` | macOS cross-build | x86-64 AVX2 or Apple Silicon release |
+The current build-record schema is 2. A missing, stale, or incompatible record
+must be regenerated through the build wrapper, not repaired by editing its
+contents. `mercury package` then creates a `.mercury.json` sidecar for each
+verified package. Keep those records with the artifacts.
 
-Run `./setup.py --help` for the authoritative list. Use `./setup.py --check`
-to validate the checkout, input files, and patch applicability without
-modifying the Firefox tree. The setup process never recursively copies the
-repository's `app/` or `browser/` directory over Firefox.
+Compilation inputs include the release pins, patches, overlays, active
+mozconfig, source changes, and relevant compiler environment. Both Windows
+and macOS cross builds also record toolchain locks, installation receipts, and
+the selected PGO/JAR-log hashes. Packaging tools and templates have a separate
+digest, so changing only a packaging helper or documentation does not by
+itself invalidate the compiled browser.
 
-The macOS cross configs let Firefox locate its bootstrapped SDK normally. If
-configure cannot find the intended extracted SDK, set `MOZ_MACOS_SDK` to its
-directory before building.
+| What changed | Required next step |
+| --- | --- |
+| Firefox source, patches, branding, or mozconfig | Refresh preparation with the intended `setup` profile, then run `build` and `package`. |
+| Cross-toolchain, SDK, or PGO lock | Prepare the matching locked tools, then rebuild and package the target. |
+| Packaging tools or templates only | Package the matching completed build again; use a new localization output directory. |
+| Translation catalog, generator, or localization references | Prepare a new localization workspace and output directory. Rebuild the base too if browser source inputs changed. |
+| Documentation only | No browser rebuild or package regeneration. |
 
-Use `./version.py` to restore the stable base or `./tot.py` to move the Firefox
-checkout to its development tip. Both commands discard changes in the Firefox
-checkout, but do not modify the Mercury repository.
+`MERCURY_L10N_REPACK` is reserved for localization child processes. A base
+`build` rejects a nonempty value so it cannot silently skip the profile's PGO
+policy. If it was exported manually, unset it before building. Full localized
+packages reuse a matching recorded en-US base; language-pack-only mode does
+not require a base archive. See [LOCALIZATION.md](LOCALIZATION.md).
 
-Before building or running an x86 release, verify that the machine supports
-the selected instruction-set profile:
+## Packaging and validation
 
-```bash
-./check_simd.py
-```
+`mercury package` uses the selected target's packager: a Linux archive, Windows
+ZIP plus full EXE installer, or macOS TAR/DMG. Both macOS cross profiles
+explicitly select DMG. The wrapper reads a fresh `dist/package_name.txt` and
+requires fresh output files; unrelated files such as `jsshell.zip` are not
+accepted as browser packages.
 
-The default `avx` profile matches `mozconfigs/mozconfig` and
-`mozconfigs/mozconfig-win`. Use `sse3`, `sse4`, or `avx2` for the corresponding
-release variant. The current macOS x64 configs also use the AVX2 baseline, so
-run `./check_simd.py --profile avx2` before building or installing that target.
-Each profile checks only the explicitly enabled ISA features;
-the AVX and AVX2 variants do not implicitly require AES, FMA, F16C, or the
-broader `x86-64-v3` feature set. Run
-`./check_simd.py --list-profiles` to display every profile and its requirements.
-The check applies to the target machine, so do not use the cross-compilation
-host's result as a substitute. ARM64 releases do not use an x86 profile.
+`MOZ_SIMPLE_PACKAGE_NAME` can override the basename. Use letters, digits,
+dots, underscores, plus signs, or hyphens, beginning with a letter or digit.
+Windows additionally requires the matching `<basename>.installer.exe`.
 
-| Release profile | Required ISA | C/C++ tuning | FP contraction |
-| --- | --- | --- | --- |
-| SSE3 | SSE3 | Generic | Off |
-| SSE4 | SSE3, SSSE3, SSE4.1 | Core 2 | Off |
-| AVX | SSE3, AVX | Sandy Bridge | Off |
-| AVX2 | SSE3, AVX, AVX2 | Skylake | Off |
+Package validation checks the embedded Mercury identity, locale, version,
+architecture, source stamp, and BuildID before writing provenance records.
+EXE/DMG inspection reads the payload without launching the installer. These
+checks do not certify installation, startup, signing, or notarization; perform
+target-system acceptance before release.
 
-The tuning options influence instruction scheduling without raising the
-minimum ISA. C/C++ and Rust receive the same explicit ISA baseline. These
-profiles are derived from Thorium's profile-oriented build configuration, but
-omit Chromium-specific profiles and linker policy that Mercury does not ship.
+Debian packages wrap recorded Linux archives; portable packages wrap recorded
+Linux archives or Windows ZIPs. Portable output is a ZIP with a launcher and a
+separate `USER_DATA` directory created on first run. Input provenance and
+native-binary identity are checked; unrecorded
+historical archives are not accepted. Commands are in
+[CLI.md](CLI.md#find-packages-and-create-additional-formats).
 
-## Build and package
-
-Build Mercury after preparing the source:
-
-```bash
-./build.py
-```
-
-Run the development build with `./run.py`. To pass browser command-line
-arguments or use debugging tools, follow [Debugging Mercury](DEBUGGING.md) and
-invoke `mach run` from the prepared Firefox checkout.
-
-Create the platform's native package after the build:
-
-```bash
-./package.py
-```
-
-Firefox selects the output for the configured target: a Linux application
-archive, a Windows application ZIP and full installer, or a macOS DMG. For a
-one-off Linux Debian package, first prepare the pinned localization workspace:
-
-```bash
-./prepare_l10n.py /path/to/firefox-l10n /tmp/mercury-l10n
-export L10NBASEDIR=/tmp/mercury-l10n
-./make_deb.py /path/to/mercury-linux.tar.xz
-```
-
-Portable packaging also wraps an existing native package rather than changing
-Firefox's platform packager:
-
-```bash
-./make_portable.py /path/to/mercury-linux.tar.xz
-./make_portable.py /path/to/mercury-windows.zip
-```
-
-Linux input is converted to a ZIP matching Mercury's historical release layout;
-Windows input remains a ZIP. Both portable formats add a launcher that creates
-a sibling `USER_DATA/` profile directory when first run.
-Native Clang/clang-cl is the primary Windows release configuration; MinGW is a
-reduced-function compatibility target. See
-[system requirements](SYSTEM_REQUIREMENTS.md) for its feature limitations.
-
-For localization workspace integrity, per-locale artifacts, language packs,
-and multi-locale packages, follow [LOCALIZATION.md](LOCALIZATION.md).
-
-For the complete platform/CPU artifact matrix, PGO policy, historical
-v129.0.2 artifact mapping, staging, and release validation, follow
-[Releasing Mercury](RELEASING.md).
-
-For general platform requirements and troubleshooting, refer to the
-[Firefox build documentation](https://firefox-source-docs.mozilla.org/setup/).
+For localized base-package restrictions, XPI generation, and resumable output,
+see [LOCALIZATION.md](LOCALIZATION.md). For release assembly and acceptance,
+see [RELEASING.md](RELEASING.md); for development launches and debugging, see
+[DEBUGGING.md](DEBUGGING.md).

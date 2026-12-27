@@ -1,31 +1,24 @@
-diff --git a/browser/components/BrowserGlue.sys.mjs b/browser/components/BrowserGlue.sys.mjs
---- a/browser/components/BrowserGlue.sys.mjs
-+++ b/browser/components/BrowserGlue.sys.mjs
-@@ -826,7 +826,7 @@
-     ) {
-       this._resetProfileNotification("unused");
-     } else if (AppConstants.platform == "win" && !disableResetPrompt) {
--      // Check if we were just re-installed and offer Firefox Reset
-+      // Check if we were just re-installed and offer Mercury Reset
-       let updateChannel;
-       try {
-         updateChannel = ChromeUtils.importESModule(
-@@ -836,12 +836,12 @@
-       if (updateChannel) {
-         let uninstalledValue = lazy.WindowsRegistry.readRegKey(
-           Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
--          "Software\\Mozilla\\Firefox",
-+          "Software\\Mozilla\\Mercury",
-           `Uninstalled-${updateChannel}`
-         );
-         let removalSuccessful = lazy.WindowsRegistry.removeRegKey(
-           Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
--          "Software\\Mozilla\\Firefox",
-+          "Software\\Mozilla\\Mercury",
-           `Uninstalled-${updateChannel}`
-         );
-         if (removalSuccessful && uninstalledValue == "True") {
+diff --git a/browser/components/ReinstallCheck.sys.mjs b/browser/components/ReinstallCheck.sys.mjs
+index eb97d70db4f7..f64f2dc29548 100644
+--- a/browser/components/ReinstallCheck.sys.mjs
++++ b/browser/components/ReinstallCheck.sys.mjs
+@@ -29,12 +29,12 @@ function readAndClearUninstalledValue() {
+   if (updateChannel) {
+     let uninstalledValue = lazy.WindowsRegistry.readRegKey(
+       Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
+-      "Software\\Mozilla\\Firefox",
++      "Software\\Mozilla\\Mercury",
+       `Uninstalled-${updateChannel}`
+     );
+     let removalSuccessful = lazy.WindowsRegistry.removeRegKey(
+       Ci.nsIWindowsRegKey.ROOT_KEY_CURRENT_USER,
+-      "Software\\Mozilla\\Firefox",
++      "Software\\Mozilla\\Mercury",
+       `Uninstalled-${updateChannel}`
+     );
+     return removalSuccessful && uninstalledValue == "True";
 diff --git a/browser/installer/windows/app.tag b/browser/installer/windows/app.tag
+index 479d9f714a27..3da992c7a285 100644
 --- a/browser/installer/windows/app.tag
 +++ b/browser/installer/windows/app.tag
 @@ -1,4 +1,4 @@
@@ -36,6 +29,7 @@ diff --git a/browser/installer/windows/app.tag b/browser/installer/windows/app.t
  ;!@InstallEnd@!
 \ No newline at end of file
 diff --git a/browser/installer/windows/msix/AppxManifest.xml.in b/browser/installer/windows/msix/AppxManifest.xml.in
+index 9bb91330f641..cbcd339d09f8 100644
 --- a/browser/installer/windows/msix/AppxManifest.xml.in
 +++ b/browser/installer/windows/msix/AppxManifest.xml.in
 @@ -36,7 +36,7 @@
@@ -48,11 +42,12 @@ diff --git a/browser/installer/windows/msix/AppxManifest.xml.in b/browser/instal
            <uap:ShowNameOnTiles>
              <uap:ShowOn Tile="square150x150Logo"/>
 diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/windows/nsis/uninstaller.nsi
+index 7a39e2f8134c..9f9c87fb25d9 100755
 --- a/browser/installer/windows/nsis/uninstaller.nsi
 +++ b/browser/installer/windows/nsis/uninstaller.nsi
-@@ -199,10 +199,10 @@
+@@ -199,10 +199,10 @@ UninstPage custom un.preConfirm
  !insertmacro MUI_UNPAGE_INSTFILES
- 
+
  ; Finish Page
 -!define MUI_FINISHPAGE_SHOWREADME
 -!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
@@ -65,18 +60,21 @@ diff --git a/browser/installer/windows/nsis/uninstaller.nsi b/browser/installer/
  !define MUI_PAGE_CUSTOMFUNCTION_PRE un.preFinish
  !define MUI_PAGE_CUSTOMFUNCTION_SHOW un.showFinish
  !insertmacro MUI_UNPAGE_FINISH
-@@ -733,9 +733,9 @@
+@@ -736,12 +736,12 @@ Section "Uninstall"
+   ; clients registry key by the OS under some conditions.
+   ${RefreshShellIcons}
+
 -  ; Users who uninstall then reinstall expecting Firefox to use a clean profile
 -  ; may be surprised during first-run. This key is checked during startup of Firefox and
 +  ; Users who uninstall then reinstall expecting Mercury to use a clean profile
 +  ; may be surprised during first-run. This key is checked during startup of Mercury and
    ; subsequently deleted after checking. If the value is found during startup
 -  ; the browser will offer to Reset Firefox. We use the UpdateChannel to match
-+  ; the browser will offer to Reset Mercury. We use the UpdateChannel to match
 -  ; uninstalls of Firefox-release with reinstalls of Firefox-release, for example.
 -  WriteRegStr HKCU "Software\Mozilla\Firefox" "Uninstalled-${UpdateChannel}" "True"
++  ; the browser will offer to Reset Mercury. We use the UpdateChannel to match
 +  ; uninstalls of Mercury-release with reinstalls of Mercury-release, for example.
 +  WriteRegStr HKCU "Software\Mozilla\Mercury" "Uninstalled-${UpdateChannel}" "True"
- 
+
  !ifdef MOZ_MAINTENANCE_SERVICE
    ; Get the path the allowed cert is at and remove it

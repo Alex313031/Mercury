@@ -11,7 +11,7 @@ ordinary text patches:
 Firefox deliberately checks prebuilt SFX executables into its source tree so
 that packaging does not require Visual Studio. Mercury follows that model but
 keeps all editable resource changes in the patch carrying the `windows-sfx`
-role in `patches/manifest.json`. setup.py copies
+role in `patches/manifest.json`. `mercury setup` copies
 only these three files over the pinned Firefox tree; it does not replace the
 7-Zip/LZMA SDK source or build projects.
 
@@ -47,6 +47,17 @@ Current checked-in executable hashes:
     a3d648e42be18d709256bc3feadb1de1785c02337d01dc1a9b0d9053ac0c3c4e  7zSD.ARM64.sfx
 <!-- END CURRENT SFX BUILD INFO -->
 
+Compatibility with Firefox 162.0.2
+---------------------------------
+
+The complete upstream other-licenses/7zstub tree is unchanged between the
+recorded Firefox 153.0.3 build commit above and Firefox 162.0.2 commit
+`240969af5975604545e2a230c17bcb3868808f45`. Mercury's windows-sfx patch,
+setup.ico, and both executables are also unchanged. The 162.0.2 source upgrade
+therefore reuses these inputs without rebuilding them. The build-info block
+above remains their actual provenance, not a claim of a new 162.0.2 build.
+Installer generation and execution still require validation after compilation.
+
 Rebuild procedure
 -----------------
 
@@ -60,7 +71,7 @@ the generated files.
 After downloading the artifact, verify SHA256SUMS.txt before manually replacing
 both checked-in SFX files. SHA256SUMS.txt and BUILDINFO.json are provenance
 sidecars rather than Firefox packaging inputs, so they are not copied by
-setup.py or stored in this overlay directory; preserve them with the release
+`mercury setup` or stored in this overlay directory; preserve them with the release
 records. Update the current build-info block above whenever the executables
 are replaced.
 
@@ -72,7 +83,7 @@ For an equivalent local rebuild:
 
 1. Check out Firefox commit
    `0c39e9282688363f5028d0541c17784f7fa5117c` in a clean tree. There is no need
-   to run the full Mercury setup.py solely to rebuild these files.
+   to run `mercury setup` solely to rebuild these files.
 2. Apply the patch carrying the `windows-sfx` role in `patches/manifest.json`
    to the Firefox checkout and copy this directory's setup.ico over Firefox's
    `other-licenses/7zstub/firefox/setup.ico`.

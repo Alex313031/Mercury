@@ -1,7 +1,9 @@
 diff --git a/devtools/client/aboutdebugging/src/components/sidebar/Sidebar.js b/devtools/client/aboutdebugging/src/components/sidebar/Sidebar.js
+index c6dabd1d1e1d..1aeffb1e9c1f 100644
 --- a/devtools/client/aboutdebugging/src/components/sidebar/Sidebar.js
 +++ b/devtools/client/aboutdebugging/src/components/sidebar/Sidebar.js
-@@ -42,8 +42,7 @@ const RefreshDevicesButton = createFactory(
+@@ -43,8 +43,7 @@ const SidebarRuntimeItem = createFactory(
+ const RefreshDevicesButton = createFactory(
    require("resource://devtools/client/aboutdebugging/src/components/sidebar/RefreshDevicesButton.js")
  );
 -const FIREFOX_ICON =
@@ -10,13 +12,12 @@ diff --git a/devtools/client/aboutdebugging/src/components/sidebar/Sidebar.js b/
  const CONNECT_ICON = "chrome://devtools/skin/images/settings.svg";
  const GLOBE_ICON =
    "chrome://devtools/skin/images/aboutdebugging-globe-icon.svg";
- const USB_ICON =
-@@ -223,7 +222,7 @@ class Sidebar extends PureComponent {
-         Localized(
-           { id: "about-debugging-sidebar-this-firefox", attrs: { name: true } },
-           SidebarFixedItem({
--            icon: FIREFOX_ICON,
-+            icon: PRODUCT_ICON,
-             isSelected:
-               PAGE_TYPES.RUNTIME === selectedPage &&
-               selectedRuntimeId === RUNTIMES.THIS_FIREFOX,
+@@ -212,7 +211,7 @@ class Sidebar extends PureComponent {
+         {
+           "data-l10n-id": "about-debugging-sidebar-this-firefox-title",
+           class: "qa-sidebar-item",
+-          iconSrc: FIREFOX_ICON,
++          iconSrc: PRODUCT_ICON,
+           key: RUNTIMES.THIS_FIREFOX,
+           view: `${PAGE_TYPES.RUNTIME}/${RUNTIMES.THIS_FIREFOX}`,
+           to: `/runtime/${RUNTIMES.THIS_FIREFOX}`,

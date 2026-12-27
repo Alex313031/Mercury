@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 1,
+  "firefoxVersion": "162.0.2",
+  "firefoxCommit": "240969af5975604545e2a230c17bcb3868808f45",
+  "host": "x86_64-unknown-linux-gnu",
+  "sdk": {
+    "method": "apple-cltools-pkg",
+    "version": "27.3",
+    "directory": "MacOSX27.3.sdk",
+    "upstreamVersion": "27.2",
+    "reason": "The upstream Taskcluster SDK and Apple 27.2 package return HTTP 403; source accepts SDK >=27.2. SDK 27.3 is explicitly pinned and requires separate build acceptance.",
+    "product": "142-28105",
+    "artifact": "CLTools_macOSNMOS_SDK.pkg",
+    "url": "https://swcdn.apple.com/content/downloads/08/36/142-28105-A_F0FG4R1Z8A/izhlhjech0hbdntjjczgxtbxekul3hbw4l/CLTools_macOSNMOS_SDK.pkg",
+    "size": 72008211,
+    "sha256": "c83c0a30f02c70b1b36bc0b82aa8216ae8e0fb51fd768ce09072d7a1d4b356ec",
+    "appleTocSha1": "7f934377464eaa182bf2e2329217db157c6cefef",
+    "metadataURL": "https://swdist.apple.com/content/downloads/08/36/142-28105-A_F0FG4R1Z8A/izhlhjech0hbdntjjczgxtbxekul3hbw4l/CLTools_macOSNMOS_SDK.pkm",
+    "metadataSha256": "adde4fca1974dcbbb9fa9ba4cc19d0cb2deb8a3e1f9cb99ae3f115ce8dc74072",
+    "catalogURL": "https://swscan.apple.com/content/catalogs/others/index-27-26-15-14-13-12-10.16-10.15-10.14-10.13-10.12-10.11-10.10-10.9-mountainlion-lion-snowleopard-leopard.merged-1.sucatalog.gz",
+    "catalogSha256": "699027ba4fd5bf515227661c7bc1ce7f7543af2b5ebe829bfb32e2f60363461f"
+  },
+  "architectures": {
+    "x64": {
+      "profile": "mozconfig-macos-x64-cross",
+      "target": "x86_64-apple-darwin",
+      "minimumOS": "10.15",
+      "buildTask": {
+        "taskId": "YSN9S_CBQjaKJwEmVZbP7g",
+        "runId": 0
+      },
+      "pgo": {
+        "taskId": "NihSYbOIR86ZL5Z02fwOvg",
+        "runId": 0,
+        "kind": "ordinary",
+        "profile": "pgo/x64/merged.profdata",
+        "jarlog": "pgo/x64/en-US.log"
+      }
+    },
+    "arm64": {
+      "profile": "mozconfig-macos-arm64-cross",
+      "target": "aarch64-apple-darwin",
+      "minimumOS": "11.0",
+      "buildTask": {
+        "taskId": "NKaDyeYPT8mzAmGkNLzLnA",
+        "runId": 0
+      },
+      "pgo": {
+        "taskId": "Tz_pCcgWT8u4ZlT5PDKOyQ",
+        "runId": 0,
+        "kind": "ordinary",
+        "profile": "pgo/arm64/merged.profdata",
+        "jarlog": "pgo/arm64/en-US.log"
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "artifact": "public/build/cbindgen.tar.zst",
+      "extract": true,
+      "task": "NG86D4ubStuCmnTO8uBzZA",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-cbindgen",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "b908c80f7df28209ec370b7f44d276745ea2e44b4ea9208850dbdb0535ffea14",
+      "size": 1838602,
+      "expires": "2027-11-27T18:57:03.036Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/NG86D4ubStuCmnTO8uBzZA/runs/0/artifacts/public/build/cbindgen.tar.zst"
+    },
+    {
+      "artifact": "public/build/cctools.tar.zst",
+      "extract": true,
+      "task": "SMo85M2pR0yg2M3jw_Pdrg",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-cctools-port",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "5913a4fa95d866826e7c75cf1917f61ed77bedc3a83bd50847b8f1eb025b728b",
+      "size": 3250533,
+      "expires": "2027-11-27T18:57:02.527Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/SMo85M2pR0yg2M3jw_Pdrg/runs/0/artifacts/public/build/cctools.tar.zst"
+    },
+    {
+      "artifact": "public/build/clang.tar.zst",
+      "extract": true,
+      "task": "ZC2nHWmRRSaGDdYgJJdCEQ",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-clang-22",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "cf1eddf3e342172c0798c5a0c95ed5d5d14215a208300bd16d78bc66601809b6",
+      "size": 569678015,
+      "expires": "2027-11-27T18:57:03.839Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/ZC2nHWmRRSaGDdYgJJdCEQ/runs/0/artifacts/public/build/clang.tar.zst"
+    },
+    {
+      "artifact": "public/build/dmg.tar.zst",
+      "extract": true,
+      "task": "J7is8YxEQVS-Ovkywnr3jQ",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-libdmg",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "122116935844903cbc173eb7667b8f1f5033d715468e1eda81261af8c0045d70",
+      "size": 88459,
+      "expires": "2027-11-27T18:57:02.783Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/J7is8YxEQVS-Ovkywnr3jQ/runs/0/artifacts/public/build/dmg.tar.zst"
+    },
+    {
+      "artifact": "public/build/dump_syms.tar.zst",
+      "extract": true,
+      "task": "M-y3XyUQRM6bH4rYgatj7Q",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-dump_syms",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "fef8dcf19b653e98d510a43f110754ccf1975cfd905682baad8208a932e7fa99",
+      "size": 4114640,
+      "expires": "2027-11-27T18:57:02.696Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/M-y3XyUQRM6bH4rYgatj7Q/runs/0/artifacts/public/build/dump_syms.tar.zst"
+    },
+    {
+      "artifact": "public/build/hfsplus.tar.zst",
+      "extract": true,
+      "task": "F_QfqSt5Ro-VAh1SfPCwmA",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-hfsplus",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "dc914b31791345005dde02a3f62ecdf9b6be86dd008bb0ebba44f3ac8cd21744",
+      "size": 511287,
+      "expires": "2027-11-27T18:57:03.100Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/F_QfqSt5Ro-VAh1SfPCwmA/runs/0/artifacts/public/build/hfsplus.tar.zst"
+    },
+    {
+      "artifact": "public/build/nasm.tar.zst",
+      "extract": true,
+      "task": "SkBQfcSGTemZfiFdO68i4A",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-nasm",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "f2f2b0fd25be6654f2f835e8bd12b8fd1d3dae18b50c37ea2f1d81dc263de628",
+      "size": 1160186,
+      "expires": "2027-11-27T18:57:02.522Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/SkBQfcSGTemZfiFdO68i4A/runs/0/artifacts/public/build/nasm.tar.zst"
+    },
+    {
+      "artifact": "public/build/node.tar.zst",
+      "extract": true,
+      "task": "cF_NdrV6R9G9tZqC7o005w",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-node-24",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/c8e767a34be0745f1acc332be808edc9a07b0347/taskcluster/kinds/toolchain",
+      "sha256": "8bdb9ca2946cfa4a5be4523b1e1527110cc76e94e6d78fe3dbf2f7639e96729b",
+      "size": 47050675,
+      "expires": "2027-12-15T19:17:15.756Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/cF_NdrV6R9G9tZqC7o005w/runs/0/artifacts/public/build/node.tar.zst"
+    },
+    {
+      "artifact": "public/build/onnxruntime-x86_64-apple-darwin.tar.zst",
+      "extract": true,
+      "task": "ROZXDcu5Tlak65VnnFvqig",
+      "architectures": [
+        "x64"
+      ],
+      "runId": 0,
+      "name": "toolchain-onnxruntime-x86_64-apple-darwin",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/2aa23a4a7cf4456f18a4e47a7c32dda4da099dee/taskcluster/kinds/toolchain",
+      "sha256": "aa3511743a003b0b990ebc416a7278962ed3827b1b32da5201bfd7c0863ab67b",
+      "size": 3434726,
+      "expires": "2027-12-01T13:01:07.948Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/ROZXDcu5Tlak65VnnFvqig/runs/0/artifacts/public/build/onnxruntime-x86_64-apple-darwin.tar.zst"
+    },
+    {
+      "artifact": "public/build/profdata.tar.xz",
+      "extract": true,
+      "task": "NihSYbOIR86ZL5Z02fwOvg",
+      "architectures": [
+        "x64"
+      ],
+      "runId": 0,
+      "name": "generate-profile-macosx64-shippable/opt",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/240969af5975604545e2a230c17bcb3868808f45/taskcluster/kinds/generate-profile",
+      "sha256": "f9ee6e912470d6176e130c9eb4dcf2ddb5d180745166d50116e24a76cb61d004",
+      "size": 16823376,
+      "expires": "2027-12-18T14:42:52.732Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/NihSYbOIR86ZL5Z02fwOvg/runs/0/artifacts/public/build/profdata.tar.xz",
+      "destination": "pgo/x64"
+    },
+    {
+      "artifact": "public/build/python.tar.zst",
+      "extract": true,
+      "task": "dZbZ7bWdSJ-Xy1pCx8hg9A",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-python-3.10",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/df09e42f8779b7c68a54fed0a9693fd09cebdf5e/taskcluster/kinds/toolchain",
+      "sha256": "3ccdba5b81c6b7b252655c12a3f5e458383a3250cd4cdc3f8bfdf1c1c0d7494b",
+      "size": 118508240,
+      "expires": "2027-12-14T17:21:42.899Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/dZbZ7bWdSJ-Xy1pCx8hg9A/runs/0/artifacts/public/build/python.tar.zst"
+    },
+    {
+      "artifact": "public/build/rust-size.tar.zst",
+      "extract": true,
+      "task": "BQwlG_ygRECiP1__nR5umA",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-rust-size",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "462a8a9a8d37587d03fc83e94fe8b1ff4c4534b8ec39d982b42fcf3ff8cd849a",
+      "size": 301222,
+      "expires": "2027-11-27T18:57:02.527Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/BQwlG_ygRECiP1__nR5umA/runs/0/artifacts/public/build/rust-size.tar.zst"
+    },
+    {
+      "artifact": "public/build/rustc.tar.zst",
+      "extract": true,
+      "task": "FPLc-P0-R_a18XKVJTclsQ",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-rust-macos-1.95",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "ed780e495ba5a937f2afe56b6420372bc9ff0db54f002cd1a95a341fe8be1e93",
+      "size": 301055621,
+      "expires": "2027-11-27T18:57:02.066Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/FPLc-P0-R_a18XKVJTclsQ/runs/0/artifacts/public/build/rustc.tar.zst"
+    },
+    {
+      "artifact": "public/build/sysroot-wasm32-wasi.tar.zst",
+      "extract": true,
+      "task": "QOPsahz2QHKQ8AAix4ipgQ",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-sysroot-wasm32-wasi-clang-22",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/72d7bdde5c294babe71cd40207a0b034da8e8fbb/taskcluster/kinds/toolchain",
+      "sha256": "d022857dbbb4d6114bf3fc35743e23c42fef968f57dd61e5ce2e770dc8d54679",
+      "size": 11924112,
+      "expires": "2027-12-03T19:01:36.256Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/QOPsahz2QHKQ8AAix4ipgQ/runs/0/artifacts/public/build/sysroot-wasm32-wasi.tar.zst"
+    },
+    {
+      "artifact": "public/build/sysroot-x86_64-linux-gnu.tar.zst",
+      "extract": true,
+      "task": "U73-EM1wRTObw63G24CSQA",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-sysroot-x86_64-linux-gnu",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/c8e767a34be0745f1acc332be808edc9a07b0347/taskcluster/kinds/toolchain",
+      "sha256": "0bb2fe750c2b8af3f3fa17c2518561317388c3140ac02e85f3bde3a7d949e8d4",
+      "size": 53345046,
+      "expires": "2027-12-15T19:17:15.758Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/U73-EM1wRTObw63G24CSQA/runs/0/artifacts/public/build/sysroot-x86_64-linux-gnu.tar.zst"
+    },
+    {
+      "artifact": "public/build/terser.tar.zst",
+      "extract": true,
+      "task": "WS5vYbtiQ4ibUQz0HTd8jQ",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-terser",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3c213149c84833d1c94f60d28fc2686bafd0e1d9/taskcluster/kinds/toolchain",
+      "sha256": "2c9c552cfeab35e335ca361a214fb2217c3a6e3df6e503139363039b913d0923",
+      "size": 664049,
+      "expires": "2027-12-14T17:18:34.745Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/WS5vYbtiQ4ibUQz0HTd8jQ/runs/0/artifacts/public/build/terser.tar.zst"
+    },
+    {
+      "artifact": "public/build/uv.tar.zst",
+      "extract": true,
+      "task": "W1g9G-BIQ8qzE7NogUhfEw",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-linux64-uv",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "975ea46a92cc1d793a327347aab3ae0914867672ccacb76724b4a993c1bd15db",
+      "size": 17040418,
+      "expires": "2027-11-27T18:57:02.830Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/W1g9G-BIQ8qzE7NogUhfEw/runs/0/artifacts/public/build/uv.tar.zst"
+    },
+    {
+      "artifact": "public/build/onnxruntime-aarch64-apple-darwin.tar.zst",
+      "extract": true,
+      "task": "HiuiBXlrQNuEwa4OZ4lc2Q",
+      "architectures": [
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "toolchain-onnxruntime-aarch64-apple-darwin",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/2aa23a4a7cf4456f18a4e47a7c32dda4da099dee/taskcluster/kinds/toolchain",
+      "sha256": "d39897c5f0426157375fd8f7ead3a1573c7654b0fdb8f67fc927ca4d2039b491",
+      "size": 2967965,
+      "expires": "2027-12-01T13:01:07.932Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/HiuiBXlrQNuEwa4OZ4lc2Q/runs/0/artifacts/public/build/onnxruntime-aarch64-apple-darwin.tar.zst"
+    },
+    {
+      "artifact": "public/build/profdata.tar.xz",
+      "extract": true,
+      "task": "Tz_pCcgWT8u4ZlT5PDKOyQ",
+      "architectures": [
+        "arm64"
+      ],
+      "runId": 0,
+      "name": "generate-profile-macosx64-aarch64-shippable/opt",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/240969af5975604545e2a230c17bcb3868808f45/taskcluster/kinds/generate-profile",
+      "sha256": "175cdbd06a1b71e32491fd9869fcd03798a084b4b2f2804415afd85bcd159865",
+      "size": 16928804,
+      "expires": "2027-12-18T14:42:51.474Z",
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/Tz_pCcgWT8u4ZlT5PDKOyQ/runs/0/artifacts/public/build/profdata.tar.xz",
+      "destination": "pgo/arm64"
+    },
+    {
+      "artifact": "public/build/7zz.tar.zst",
+      "extract": true,
+      "task": "LwN7vPfmT2qH_m8pRUsnxQ",
+      "runId": 0,
+      "name": "toolchain-linux64-7zz",
+      "source": "https://github.com/mozilla-firefox/firefox/blob/3f38b1e0ef1931c403bbfd7cd407a4f193d137d7/taskcluster/kinds/toolchain",
+      "sha256": "7807d41c0c2573beffdf8ee65e27ec597eff22df923e7b5f4ea45bc9bda1aa77",
+      "expires": "2027-11-27T18:57:03.107Z",
+      "size": 1352869,
+      "url": "https://firefox-ci-tc.services.mozilla.com/api/queue/v1/task/LwN7vPfmT2qH_m8pRUsnxQ/runs/0/artifacts/public/build/7zz.tar.zst",
+      "architectures": [
+        "x64",
+        "arm64"
+      ],
+      "purpose": "package-inspection"
+    }
+  ]
+}

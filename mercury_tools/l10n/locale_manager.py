@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+# Copyright (c) 2026 Alex313031 and gz83.
+
 """Validate and prepare Firefox localization data for Mercury releases."""
 
 from __future__ import annotations
@@ -14,17 +16,14 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
-if str(REPOSITORY_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPOSITORY_ROOT))
-
-from release_config import FIREFOX_COMMIT, L10N_COMMIT
+from ..firefox_build import git_revision
+from ..release_config import FIREFOX_COMMIT, L10N_COMMIT
 
 
 EXPECTED_L10N_REVISION = L10N_COMMIT
 EXPECTED_FIREFOX_COMMIT = FIREFOX_COMMIT
 MARKER_NAME = ".mercury-l10n.json"
-MARKER_SCHEMA_VERSION = 6
+MARKER_SCHEMA_VERSION = 7
 SAFE_LOCALE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
 
 PRODUCT_ALIASES = {
@@ -44,6 +43,16 @@ PLATFORM_PREFIXES = {
     "macos": "macos",
     "windows": "win",
 }
+
+MOZILLA_PRODUCTS_RESOURCE = "browser/browser/preferences/moreFromMozilla.ftl"
+MOZILLA_PRODUCTS_REFERENCE = "browser/preferences/moreFromMozilla.ftl"
+MOZILLA_PRODUCT_TERMS = {
+    "-vendor-short-name": "-more-from-mozilla-vendor-name",
+    "-brand-product-name": "-more-from-mozilla-product-name",
+}
+MOZILLA_PRODUCT_TERM_PATTERN = re.compile(
+    r"(?<![\w-])(?:-vendor-short-name|-brand-product-name)(?![\w-])"
+)
 
 FTL_MESSAGES = {
     (
@@ -413,7 +422,7 @@ def controlled_resources_sha256(workspace: Path, locales: list[str]) -> str:
                 *FTL_MESSAGES.keys(),
                 *PROPERTIES_MESSAGES.keys(),
             )
-        }
+        } | {MOZILLA_PRODUCTS_RESOURCE}
     )
 
     def records():
@@ -432,27 +441,69 @@ def controlled_resources_sha256(workspace: Path, locales: list[str]) -> str:
 def validate_fluent_resources(
     workspace: Path, firefox_root: Path, locales: list[str]
 ) -> None:
-    fluent_dependency = firefox_root / "third_party/python/fluent.syntax"
-    if not fluent_dependency.is_dir():
-        raise ValueError(
-            f"Firefox's vendored Fluent parser is missing: {fluent_dependency}"
-        )
-    sys.path.insert(0, str(fluent_dependency))
+    dependencies = [
+        firefox_root / "third_party/python" / name
+        for name in ("fluent.syntax", "typing_extensions")
+    ]
+    for dependency in dependencies:
+        if not dependency.is_dir():
+            raise ValueError(
+                f"Firefox's vendored Fluent dependency is missing: {dependency}"
+            )
+    original_path = sys.path[:]
+    sys.path[:0] = [str(dependency) for dependency in dependencies]
     try:
         from fluent.syntax import FluentParser, ast as fluent_ast
     except ImportError as error:
-        raise ValueError("Unable to load Firefox's vendored Fluent parser") from error
+        raise ValueError(
+            f"Unable to load Firefox's vendored Fluent parser: {error}"
+        ) from error
     finally:
-        sys.path.remove(str(fluent_dependency))
+        sys.path[:] = original_path
 
     parser = FluentParser()
-    relative_paths = sorted(path for path, _reference in FTL_MESSAGES)
+    relative_paths = sorted({path for path, _reference in FTL_MESSAGES}
+                            | {MOZILLA_PRODUCTS_RESOURCE})
     for locale in locales:
         for relative_path in relative_paths:
             path = workspace / locale / relative_path
             resource = parser.parse(path.read_text(encoding="utf-8"))
             if any(isinstance(entry, fluent_ast.Junk) for entry in resource.body):
                 raise ValueError(f"Prepared Fluent resource is invalid: {path}")
+
+
+def restore_mozilla_product_names(
+    workspace: Path, reference_root: Path, locales: list[str]
+) -> None:
+    reference = reference_root / MOZILLA_PRODUCTS_REFERENCE
+    fallback = reference.read_text(encoding="utf-8").splitlines(keepends=True)
+    for locale in locales:
+        page = workspace / locale / MOZILLA_PRODUCTS_RESOURCE
+        content = MOZILLA_PRODUCT_TERM_PATTERN.sub(
+            lambda match: MOZILLA_PRODUCT_TERMS[match.group()],
+            page.read_text(encoding="utf-8"),
+        )
+        lines = content.splitlines(keepends=True)
+        branding = workspace / locale / "browser/branding/official/brand.ftl"
+        brand_lines = branding.read_text(encoding="utf-8").splitlines(keepends=True)
+        for original, scoped in MOZILLA_PRODUCT_TERMS.items():
+            span = find_ftl_message(brand_lines, original)
+            if span is not None:
+                term = brand_lines[slice(*span)]
+                term[0] = term[0].replace(original, scoped, 1)
+            else:
+                span = find_ftl_message(fallback, scoped)
+                if span is None:
+                    raise ValueError(f"Mozilla product term {scoped} is missing: {reference}")
+                term = fallback[slice(*span)]
+            existing = find_ftl_message(lines, scoped)
+            if existing is None:
+                if lines and not lines[-1].endswith("\n"):
+                    lines[-1] += "\n"
+                if lines and lines[-1].strip():
+                    lines.append("\n")
+            replace_message(lines, term, existing)
+        page.write_text("".join(lines), encoding="utf-8")
 
 
 def command_list(args: argparse.Namespace) -> int:
@@ -465,6 +516,7 @@ def command_list(args: argparse.Namespace) -> int:
 
 
 def command_apply_translations(args: argparse.Namespace) -> int:
+    validate_workspace_revision(args.workspace)
     if args.firefox_commit != EXPECTED_FIREFOX_COMMIT:
         raise ValueError(
             "Prepared Firefox checkout does not match Mercury's pinned commit: "
@@ -543,6 +595,7 @@ def command_apply_translations(args: argparse.Namespace) -> int:
                 replace_message(lines, replacement, span)
             target.write_text("".join(lines), encoding="utf-8")
 
+    restore_mozilla_product_names(args.workspace, args.reference_root, supported_locales)
     validate_fluent_resources(
         args.workspace, args.firefox_root, supported_locales
     )
@@ -572,6 +625,9 @@ def command_apply_translations(args: argparse.Namespace) -> int:
         "translationsSha256": sha256_file(args.translations),
         "generatorSha256": sha256_file(Path(__file__).resolve()),
         "referenceMessagesSha256": reference_messages_sha256(messages),
+        "mozillaProductsReferenceSha256": sha256_file(
+            args.reference_root / MOZILLA_PRODUCTS_REFERENCE
+        ),
         "controlledResourcesSha256": controlled_resources_sha256(
             args.workspace, supported_locales
         ),
@@ -633,17 +689,28 @@ def command_target_platform(args: argparse.Namespace) -> int:
     return 0
 
 
+def validate_workspace_revision(workspace: Path) -> str:
+    revision = git_revision(workspace)
+    if revision != EXPECTED_L10N_REVISION:
+        raise ValueError(
+            f'Localization HEAD is {revision}, expected {EXPECTED_L10N_REVISION}. '
+            'Run mercury l10n prepare with a new workspace.'
+        )
+    return revision
+
+
 def load_marker(
     workspace: Path,
     translations: Path,
     reference_root: Path,
     expected_locales: list[str],
 ) -> dict:
+    validate_workspace_revision(workspace)
     marker_path = workspace / MARKER_NAME
     if not marker_path.is_file():
         raise ValueError(
             f"Mercury localization marker is missing: {marker_path}. "
-            "Run prepare_l10n.py first."
+            "Run mercury l10n prepare first."
         )
     marker = json.loads(marker_path.read_text(encoding="utf-8"))
     if not isinstance(marker, dict):
@@ -674,6 +741,10 @@ def load_marker(
             "Localization marker was prepared from different patched en-US "
             f"messages: {marker_path}"
         )
+    if marker.get("mozillaProductsReferenceSha256") != sha256_file(
+        reference_root / MOZILLA_PRODUCTS_REFERENCE
+    ):
+        raise ValueError(f"Mozilla product reference has changed: {marker_path}")
     translations_by_locale = load_translations(translations)
     if set(translations_by_locale) != set(expected_locales):
         raise ValueError("Translation catalog does not cover the Firefox locale set")
@@ -755,7 +826,7 @@ def command_validate_workspace(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(prog="mercury l10n locales")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     list_parser = subparsers.add_parser("list")
@@ -788,8 +859,8 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args()
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         return args.handler(args)
     except KeyboardInterrupt:
@@ -797,7 +868,3 @@ def main() -> int:
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

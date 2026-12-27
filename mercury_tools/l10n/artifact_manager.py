@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -18,15 +19,18 @@ import zlib
 from pathlib import Path
 from typing import Optional
 
-REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
-if str(REPOSITORY_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPOSITORY_ROOT))
+from ..firefox_build import (
+    BUILD_RECORD_SCHEMA, digest_json, packaging_inputs, worktree_digest, write_json,
+)
+from ..package_identity import inspect_package, target_architecture, validate_recorded_build
+from ..release_config import FIREFOX_COMMIT, FIREFOX_VERSION, L10N_COMMIT
 
-from l10n.locale_manager import (
+from .locale_manager import (
     load_changesets,
     load_marker,
     locales_for_platform,
     sha256_file,
+    validate_workspace_revision,
 )
 
 
@@ -69,7 +73,39 @@ def language_pack_manifest(path: Path) -> tuple[dict, list[str]]:
     return manifest, members
 
 
-def validate_language_pack(path: Path, locale: str) -> Optional[str]:
+def language_pack_version(manifest: dict, gecko: dict, version: str) -> Optional[str]:
+    expected = tuple(int(part) for part in version.split('.'))
+    actual = manifest.get('version')
+    valid_version = actual == version
+    if isinstance(actual, str) and re.fullmatch(r'\d+\.\d+\.\d{8}\.\d{1,6}', actual):
+        major, minor, date, time = actual.split('.')
+        try:
+            datetime.datetime.strptime(date + time.zfill(6), '%Y%m%d%H%M%S')
+            valid_version = (int(major), int(minor)) == expected[:2]
+        except ValueError:
+            pass
+    if not valid_version:
+        return f'language-pack version {actual!r} does not identify {version}'
+    minimum = gecko.get('strict_min_version')
+    maximum = gecko.get('strict_max_version')
+    if not isinstance(minimum, str) or not re.fullmatch(r'\d+(?:\.\d+)*', minimum):
+        return 'language-pack minimum application version is invalid'
+    lower = tuple(int(part) for part in minimum.split('.'))
+    padded = lambda value: value + (0,) * (4 - len(value))
+    if lower[0] != expected[0] or padded(lower) > padded(expected):
+        return f'language-pack minimum version {minimum!r} excludes {version}'
+    if not isinstance(maximum, str) or not re.fullmatch(r'\d+(?:\.\d+)*(?:\.\*)?', maximum):
+        return 'language-pack maximum application version is invalid'
+    wildcard = maximum.endswith('.*')
+    upper = tuple(int(part) for part in maximum.removesuffix('.*').split('.'))
+    if upper[0] != expected[0] or (wildcard and expected[:len(upper)] != upper) or (
+        not wildcard and padded(upper) < padded(expected)
+    ):
+        return f'language-pack maximum version {maximum!r} excludes {version}'
+    return None
+
+
+def validate_language_pack(path: Path, locale: str, version: str = FIREFOX_VERSION) -> Optional[str]:
     try:
         manifest, members = language_pack_manifest(path)
     except ValueError as error:
@@ -85,6 +121,9 @@ def validate_language_pack(path: Path, locale: str) -> Optional[str]:
         gecko = applications.get("gecko", {})
     if not isinstance(gecko, dict):
         return "language-pack Gecko metadata is invalid"
+    problem = language_pack_version(manifest, gecko, version)
+    if problem:
+        return problem
     extension_id = gecko.get("id")
     expected_id = f"langpack-{locale}@{LANGPACK_EID_HOST}"
     if extension_id != expected_id:
@@ -278,6 +317,7 @@ def validated_artifacts(
     version: str,
     tag: str,
     artifact_kind: str,
+    base_identity: Optional[dict] = None,
 ) -> tuple[list[str], list[tuple[str, Path]]]:
     directory = destination / locale
     if directory.is_symlink():
@@ -290,7 +330,7 @@ def validated_artifacts(
     if not langpack.is_file() or langpack.stat().st_size == 0:
         problems.append(f"{native_name}: missing or empty")
     else:
-        problem = validate_language_pack(langpack, locale)
+        problem = validate_language_pack(langpack, locale, version)
         if problem is None:
             artifacts.append((native_name, langpack))
         else:
@@ -308,6 +348,16 @@ def validated_artifacts(
                 failures.append(f"{native_name}: missing or empty")
                 continue
             problem = ARTIFACT_VALIDATORS[native_name](path)
+            if problem is None:
+                try:
+                    identity = inspect_package(path, platform, version, locale, target_architecture(tag))
+                    if base_identity is not None and any(
+                        identity.get(key) != base_identity.get(key)
+                        for key in ('version', 'firefoxCommit', 'buildID', 'platform', 'architecture', 'nativeFiles')
+                    ):
+                        raise ValueError('localized package native binaries differ from the en-US base')
+                except ValueError as error:
+                    problem = str(error)
             if problem is None:
                 selected = (native_name, path)
                 break
@@ -377,20 +427,11 @@ def write_checksums(
         raise ValueError(
             f"Refusing to checksum symbolic link: {linked_directories[0]}"
         )
-    candidates = sorted(destination.glob("*/*"))
-    unsafe = [
-        path
-        for path in candidates
-        if path.name.startswith("mercury-")
-        and (path.is_symlink() or path.parent.is_symlink())
-    ]
-    if unsafe:
-        raise ValueError(f"Refusing to checksum symbolic link: {unsafe[0]}")
-    paths = [
-        path
-        for path in candidates
-        if path.is_file() and path.name.startswith("mercury-")
-    ]
+    # Only inventory files validated during this invocation. An unrelated file
+    # in the destination must never acquire a published checksum implicitly.
+    paths = sorted(known_digests or {})
+    if any(path.is_symlink() or path.parent.is_symlink() for path in paths):
+        raise ValueError('Refusing to checksum linked artifacts.')
     digests = known_digests or {}
     for index, path in enumerate(paths, 1):
         relative = path.relative_to(destination).as_posix()
@@ -432,35 +473,144 @@ def publish_artifacts(
     return published_artifacts
 
 
+RUN_STATE = '.mercury-repackage.json'
+
+
+def begin_run(destination: Path, inputs: dict, resume: bool) -> dict:
+    path = destination / RUN_STATE
+    if destination.is_symlink() or path.is_symlink():
+        raise ValueError('Repackage destination and state must not be symbolic links.')
+    if resume:
+        if not path.is_file():
+            raise ValueError('No repackage provenance record. Use a new empty destination; old artifacts cannot be adopted.')
+        state = json.loads(path.read_text())
+        if (not isinstance(state, dict) or state.get('schemaVersion') != 1
+                or state.get('inputs') != inputs
+                or state.get('inputsSha256') != digest_json(inputs)
+                or not isinstance(state.get('completed'), dict)):
+            raise ValueError('Repackage inputs changed or provenance is invalid. Use a new destination.')
+        return state
+    if destination.exists() and any(destination.iterdir()):
+        raise ValueError(f'Artifact destination must be empty: {destination}')
+    state = {'schemaVersion': 1, 'inputs': inputs, 'inputsSha256': digest_json(inputs), 'completed': {}}
+    write_json(path, state)
+    return state
+
+
+def run_inputs(args: argparse.Namespace) -> dict:
+    path = getattr(args, 'inputs', None)
+    if path is None:
+        raise ValueError('Artifact publication/resume requires the wrapper-generated --inputs record.')
+    inputs = json.loads(path.read_text())
+    if (not isinstance(inputs, dict) or inputs.get('version') != args.version
+            or inputs.get('platform') != args.platform or inputs.get('artifactTag') != args.artifact_tag
+            or inputs.get('artifactKind') != args.artifact_kind):
+        raise ValueError('Artifact arguments differ from the recorded build inputs.')
+    source = inputs.get('source')
+    if (not isinstance(source, dict) or source.get('firefoxCommit') != FIREFOX_COMMIT
+            or not isinstance(inputs.get('l10nMarker'), dict)):
+        raise ValueError('Repackage source/localization provenance is missing or invalid.')
+    if (inputs.get('l10nWorkspace') != str(args.workspace.resolve())
+            or inputs.get('l10nCommit') != validate_workspace_revision(args.workspace)
+            or inputs.get('l10nChanges') != worktree_digest(args.workspace)
+            or inputs.get('changesetsSha256') != sha256_file(args.changesets)
+            or inputs.get('packagingInputs') != packaging_inputs()):
+        raise ValueError('Localization or packaging inputs changed; use a new output directory.')
+    if args.artifact_kind == 'full':
+        base = inputs.get('basePackage')
+        if (not isinstance(base, dict) or not isinstance(base.get('identity'), dict)
+                or not isinstance(base.get('build'), dict)
+                or base['build'].get('schemaVersion') != BUILD_RECORD_SCHEMA
+                or base['build'].get('inputs') != source
+                or not isinstance(base.get('sha256'), str)
+                or re.fullmatch(r'[a-f0-9]{64}', base['sha256']) is None):
+            raise ValueError('Full packages require validated base-package provenance.')
+    return inputs
+
+
+def check_completed(state: dict, locale: str, artifacts: list[tuple[str, Path]]) -> None:
+    expected = state['completed'].get(locale)
+    actual = {name: sha256_file(path) for name, path in artifacts}
+    if not actual or actual != expected:
+        raise ValueError(f'No matching completed-artifact checksums for {locale}; regenerate this locale.')
+
+
+def validate_published_package(path: Path, platform: str, tag: str, source: dict) -> dict:
+    """Validate a sealed native package without requiring the old l10n workspace."""
+    destination = path.parent.parent
+    inputs_path = destination / 'mercury-inputs.json'
+    if path.parent.is_symlink() or inputs_path.is_symlink() or not inputs_path.is_file():
+        raise ValueError('Keep published localized packages in their locale directory with the run provenance records.')
+    inputs = json.loads(inputs_path.read_text())
+    if (not isinstance(inputs, dict) or inputs.get('version') != FIREFOX_VERSION
+            or inputs.get('platform') != platform or inputs.get('artifactTag') != tag
+            or inputs.get('artifactKind') != 'full' or inputs.get('source') != source
+            or inputs.get('l10nCommit') != L10N_COMMIT):
+        raise ValueError('Localized package provenance does not match the selected Mercury build.')
+    state = begin_run(destination, inputs, True)
+    locale = path.parent.name
+    marker = inputs.get('l10nMarker')
+    if (not isinstance(marker, dict) or not isinstance(marker.get('supportedLocales'), list)
+            or locale not in marker['supportedLocales']):
+        raise ValueError('Locale is absent from the recorded localization workspace.')
+    native = next((name for group in REQUIRED_PACKAGES[platform] for name in group
+                   if path.name == published_name(name, locale, FIREFOX_VERSION, tag)), None)
+    completed = state['completed'].get(locale)
+    if native is None or not isinstance(completed, dict) or native not in completed:
+        raise ValueError('The selected archive has no matching published completion record.')
+    required = (('target.langpack.xpi',), *REQUIRED_PACKAGES[platform])
+    if (any(not any(name in completed for name in group) for group in required)
+            or any(not isinstance(value, str) or re.fullmatch(r'[a-f0-9]{64}', value) is None
+                   for value in completed.values())):
+        raise ValueError('The locale has no complete published-artifact checksum record.')
+    digest = sha256_file(path)
+    if digest != completed[native]:
+        raise ValueError('Localized package checksum differs from its completion record.')
+    base = inputs.get('basePackage')
+    if (not isinstance(base, dict) or base.get('schemaVersion') != 1
+            or base.get('kind') != 'base-package'
+            or not isinstance(base.get('identity'), dict)):
+        raise ValueError('Localized package has no base-build identity.')
+    validate_recorded_build(base.get('build'), platform, tag, source)
+    identity = inspect_package(path, platform, locale=locale, architecture=target_architecture(tag))
+    if (base['identity'].get('locale') != 'en-US'
+            or identity['buildID'] != base['build'].get('buildID')
+            or any(identity[key] != base['identity'].get(key)
+                   for key in ('product', 'version', 'firefoxCommit', 'buildID',
+                               'platform', 'architecture', 'nativeFiles'))):
+        raise ValueError('Localized package identity or native binaries differ from its base build.')
+    return {'schemaVersion': 1, 'kind': 'localized-package', 'sha256': digest,
+            'identity': identity, 'build': base['build'],
+            'localizationInputs': inputs, 'inputsSha256': state['inputsSha256'],
+            'completedArtifacts': completed}
+
+
 def command_resume(args: argparse.Namespace) -> int:
     changesets = load_changesets(args.changesets)
     locales = selected_locales(args, changesets)
+    inputs = run_inputs(args)
+    marker = load_marker(args.workspace, args.translations, args.reference_root,
+                         locales_for_platform(changesets, 'all'))
+    if marker != inputs['l10nMarker']:
+        raise ValueError('Localization marker changed after this run started.')
+    state = begin_run(args.destination, inputs, resume=True)
+    base = (inputs.get('basePackage') or {}).get('identity')
     for index, locale in enumerate(locales, 1):
-        print(
-            f"[validate {index}/{len(locales)}] {locale}",
-            file=sys.stderr,
-            flush=True,
-        )
+        print(f'[validate {index}/{len(locales)}] {locale}', file=sys.stderr, flush=True)
         problems, artifacts = validated_artifacts(
-            args.destination,
-            locale,
-            args.platform,
-            args.version,
-            args.artifact_tag,
-            args.artifact_kind,
+            args.destination, locale, args.platform, args.version,
+            args.artifact_tag, args.artifact_kind, base,
         )
+        if not problems:
+            try:
+                check_completed(state, locale, artifacts)
+            except ValueError as error:
+                problems.append(str(error))
         if problems:
-            print(
-                f"[incomplete] {locale}: {'; '.join(problems)}",
-                file=sys.stderr,
-                flush=True,
-            )
+            print(f"[incomplete] {locale}: {'; '.join(problems)}", file=sys.stderr, flush=True)
             continue
-        publish_artifacts(
-            artifacts, locale, args.version, args.artifact_tag
-        )
         print(locale)
-        print(f"[complete] {locale}", file=sys.stderr, flush=True)
+        print(f'[complete] {locale}', file=sys.stderr, flush=True)
     return 0
 
 
@@ -488,6 +638,11 @@ def inventory_artifacts(
     rows = []
     incomplete = []
     digests = {}
+    inputs = run_inputs(args) if args.overall != 'planned' else None
+    state = begin_run(args.destination, inputs, resume=True) if inputs is not None else None
+    base = (inputs.get('basePackage') or {}).get('identity') if inputs is not None else None
+    if inputs is not None and inputs.get('l10nMarker') != marker:
+        raise ValueError('Localization inputs changed after this run started.')
 
     for index, locale in enumerate(locales, 1):
         artifacts = []
@@ -506,10 +661,19 @@ def inventory_artifacts(
                 args.version,
                 args.artifact_tag,
                 args.artifact_kind,
+                base,
             )
+            if not problems and locale in resumed:
+                try:
+                    check_completed(state, locale, artifacts)
+                except ValueError as error:
+                    problems.append(str(error))
             if problems:
                 status = "incomplete"
                 incomplete.append(f"{locale} ({'; '.join(problems)})")
+                artifacts = []
+                if state is not None:
+                    state['completed'].pop(locale, None)
             else:
                 if publish:
                     artifacts = publish_artifacts(
@@ -530,6 +694,12 @@ def inventory_artifacts(
                 raise ValueError(f"Artifact changed while hashing: {path}")
             digests[path] = (digest, identity)
             artifact_digests.append(digest)
+        if publish and state is not None:
+            if status in {'resumed', 'produced'}:
+                state['completed'][locale] = {
+                    native: digest for (native, _path), digest in zip(artifacts, artifact_digests)
+                }
+            write_json(args.destination / RUN_STATE, state)
         rows.append(
             "\t".join(
                 (
@@ -558,6 +728,7 @@ def write_manifest(
         f"# mercury_version={args.version}",
         f"# artifact_tag={args.artifact_tag}",
         f"# artifact_kind={args.artifact_kind}",
+        f"# inputs_sha256={digest_json(run_inputs(args)) if getattr(args, 'inputs', None) else 'dry-run'}",
         "locale\tplatform\tmercury_messages\tstatus\tartifacts\tsha256",
         *rows,
     ]
@@ -605,7 +776,11 @@ def command_publish(args: argparse.Namespace) -> int:
 
 
 def add_artifact_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--inputs", type=Path)
     parser.add_argument("--changesets", type=Path, required=True)
+    parser.add_argument("--workspace", type=Path, required=True)
+    parser.add_argument("--translations", type=Path, required=True)
+    parser.add_argument("--reference-root", type=Path, required=True)
     parser.add_argument("--destination", type=Path, required=True)
     parser.add_argument(
         "--platform", choices=["linux", "windows", "macos"], required=True
@@ -622,14 +797,11 @@ def add_artifact_arguments(parser: argparse.ArgumentParser) -> None:
 
 def add_inventory_arguments(parser: argparse.ArgumentParser) -> None:
     add_artifact_arguments(parser)
-    parser.add_argument("--workspace", type=Path, required=True)
-    parser.add_argument("--translations", type=Path, required=True)
-    parser.add_argument("--reference-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(prog="mercury l10n artifacts")
     subparsers = parser.add_subparsers(dest="command", required=True)
     resume = subparsers.add_parser("resume")
     add_artifact_arguments(resume)
@@ -651,8 +823,8 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> int:
-    args = build_parser().parse_args()
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         return args.handler(args)
     except KeyboardInterrupt:
@@ -660,7 +832,3 @@ def main() -> int:
     except (OSError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

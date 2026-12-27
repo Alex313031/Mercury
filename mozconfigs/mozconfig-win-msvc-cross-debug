@@ -1,0 +1,67 @@
+# Copyright (c) 2026 Alex313031 and gz83.
+
+## Linux-to-Windows MSVC ABI cross build: debug
+
+# Build only Mercury
+ac_add_options --enable-application=browser
+ac_add_options --disable-artifact-builds
+
+# Import caller make flags into mach's build and packaging configuration.
+if test -n "${MOZ_MAKE_FLAGS:-}"; then
+    mk_add_options "MOZ_MAKE_FLAGS=${MOZ_MAKE_FLAGS}"
+fi
+
+# Build for Windows with the locked Linux toolchain.
+: "${MERCURY_WINDOWS_TOOLS:?Run mercury windows prepare before building}"
+ac_add_options --target=x86_64-pc-windows-msvc
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-mercury-win-msvc-debug
+ac_add_options --enable-bootstrap=no-update
+export MOZ_INCLUDE_SOURCE_INFO=1
+
+# Optimization settings
+ac_add_options --enable-debug
+ac_add_options --disable-lto
+ac_add_options --enable-clang-plugin
+ac_add_options --enable-optimize="/O1 /clang:-Og -msse3 -mavx -mtune=sandybridge -mno-gather -mno-scatter /clang:-ffp-contract=off"
+ac_add_options --enable-rust-simd
+ac_add_options --enable-hardening
+
+# Media settings
+ac_add_options --enable-sandbox
+ac_add_options --enable-raw
+ac_add_options --enable-webrtc
+ac_add_options --enable-jxl
+
+# Add-ons
+ac_add_options --allow-addon-sideload
+ac_add_options --with-unsigned-addon-scopes=app,system
+
+# Client settings
+ac_add_options --disable-parental-controls
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --without-wasm-sandboxed-libraries
+ac_add_options --disable-bits-download
+export MOZ_REQUIRE_SIGNING=
+export MOZ_TELEMETRY_REPORTING=
+export MOZ_PACKAGE_JSSHELL=1
+
+# API Keys (Google Location Service key is unavailable on WINNT.)
+ac_add_options --with-google-safebrowsing-api-keyfile=@TOPSRCDIR@/ga
+
+# Branding
+ac_add_options --with-app-name=mercury
+ac_add_options --with-app-basename=Mercury
+ac_add_options --with-branding=browser/branding/mercury
+ac_add_options --with-distribution-id=com.alex313031
+
+# Autoclobber
+if test -n "${MERCURY_L10N_REPACK:-}"; then
+    # Keep the compiled en-US binaries while mach changes the UI locale.
+    mk_add_options AUTOCLOBBER=
+else
+    mk_add_options AUTOCLOBBER=1
+fi
+
+# Rust flags; --enable-optimize owns the C/C++ profile.
+export RUSTFLAGS="-C target-feature=+sse3,+avx -C llvm-args=-fp-contract=off"

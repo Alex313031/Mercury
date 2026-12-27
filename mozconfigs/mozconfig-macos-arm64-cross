@@ -6,9 +6,18 @@
 ac_add_options --enable-application=browser
 ac_add_options --disable-artifact-builds
 
-# Build for MacOS
+# Import caller make flags into mach's build and packaging configuration.
+if test -n "${MOZ_MAKE_FLAGS:-}"; then
+    mk_add_options "MOZ_MAKE_FLAGS=${MOZ_MAKE_FLAGS}"
+fi
+
+# Build for macOS with the locked Linux toolchain.
+: "${MERCURY_MACOS_TOOLS:?Run mercury macos prepare before building}"
 ac_add_options --target=aarch64-apple-darwin
-ac_add_options --enable-bootstrap
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-mercury-macos-arm64
+ac_add_options --enable-bootstrap=no-update
+ac_add_options --enable-macos-target=11.0
+export MOZ_PKG_FORMAT=DMG
 export MOZ_INCLUDE_SOURCE_INFO=1
 
 # Optimization settings
@@ -18,7 +27,8 @@ ac_add_options --disable-debug-symbols
 ac_add_options --disable-debug-js-modules
 ac_add_options --disable-tests
 ac_add_options --enable-clang-plugin
-ac_add_options --enable-lto
+ac_add_options --enable-lto=thin,cross
+ac_add_options --enable-linker=ld64
 ac_add_options --enable-jemalloc
 ac_add_options --enable-optimize="-O3 -mcpu=apple-m1 -ffp-contract=off"
 ac_add_options --enable-rust-simd
@@ -55,10 +65,9 @@ ac_add_options --with-app-basename=Mercury
 ac_add_options --with-branding=browser/branding/mercury
 ac_add_options --with-distribution-id=com.alex313031
 
-# Set MOZ_MACOS_SDK to an extracted macOS SDK when cross-compiling.
-if test -n "${MOZ_MACOS_SDK:-}"; then
-    ac_add_options --with-macos-sdk="${MOZ_MACOS_SDK}"
-fi
+# Use the SDK selected by the deployment lock.
+: "${MOZ_MACOS_SDK:?Use the mercury macos environment}"
+ac_add_options --with-macos-sdk="${MOZ_MACOS_SDK}"
 
 # Autoclobber
 if test -n "${MERCURY_L10N_REPACK:-}"; then
@@ -71,7 +80,12 @@ fi
 # Rust release optimization
 ac_add_options RUSTC_OPT_LEVEL="3"
 
-# LTO is enabled above; macOS releases currently do not use PGO.
+# Consume the matching upstream architecture profile without local training.
+if test -z "${MERCURY_L10N_REPACK:-}"; then
+    ac_add_options --enable-profile-use=cross
+    ac_add_options --with-pgo-profile-path="$MERCURY_MACOS_TOOLS/pgo/arm64/merged.profdata"
+    ac_add_options --with-pgo-jarlog="$MERCURY_MACOS_TOOLS/pgo/arm64/en-US.log"
+fi
 
 # Rust flags; --enable-optimize owns the C/C++ and linker profile.
 export RUSTFLAGS="-C target-cpu=apple-m1 -C llvm-args=-fp-contract=off"

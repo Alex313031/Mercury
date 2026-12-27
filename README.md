@@ -1,18 +1,58 @@
 # Mercury Browser
 
-<img src="browser/branding/mercury/default256.png" width="128">
+<img src="browser/branding/mercury/default256.png" alt="Mercury logo" width="128">
 
-[Firefox](https://www.mozilla.org/en-US/firefox/) fork with compiler optimizations and patches from [Librewolf](https://gitlab.com/librewolf-community), [Waterfox](https://github.com/WaterfoxCo/Waterfox), [Ghostery](https://github.com/ghostery/user-agent-desktop), and [BetterFox](https://github.com/yokoffing/Betterfox).
+Mercury is a [Firefox](https://www.mozilla.org/en-US/firefox/) fork with
+CPU-specific build profiles, compiler optimizations, and customized defaults.
+It aims to be a Firefox counterpart to [Thorium](https://github.com/Alex313031/Thorium),
+a [Chromium](https://www.chromium.org/) fork.
 
-It aims to be the Firefox equivalent of my main project: [Thorium](https://github.com/Alex313031/Thorium) (a [Chromium](https://www.chromium.org/) fork).
+This repository contains Mercury's patches, branding, and build tools. Firefox
+sources are prepared in a separate checkout. [release.json](release.json) pins
+the Firefox version, source commit, and localization commit used by the tools.
 
-## Patches <img src="docs/assets/patches.png" width="28">
+Build profiles cover Linux and Windows x86-64, Linux ARM64, and Intel and Apple
+silicon macOS. Check the [system requirements](docs/SYSTEM_REQUIREMENTS.md) when
+choosing a package and CPU variant.
 
-See [the patch manifest](docs/PATCHES.md) for the Firefox base,
-release-targeted patches, and retained source overlays.
+## Building <img src="docs/assets/build_light.svg#gh-dark-mode-only" alt=""> <img src="docs/assets/build_dark.svg#gh-light-mode-only" alt="">
 
-## Building <img src="docs/assets/build_light.svg#gh-dark-mode-only"> <img src="docs/assets/build_dark.svg#gh-light-mode-only">
+Run from the Mercury repository root:
 
-See [the build guide](docs/BUILDING.md), [Firefox Git setup](docs/GIT_SETUP.md),
-[release guide](docs/RELEASING.md), and [debugging guide](docs/DEBUGGING.md).
-The complete documentation index is in [docs/README.md](docs/README.md).
+```bash
+./mercury --help
+./mercury --version
+```
+
+On native Windows, use `py -3 mercury` in PowerShell. `--version` prints the
+pinned Firefox version; it does not identify the latest published Mercury
+release.
+
+Follow the [command guide](docs/CLI.md) for environment setup, Firefox bootstrap,
+profile selection, building, packaging, and language packs. Host dependencies
+and optimization policy are in the [build reference](docs/BUILDING.md).
+
+Linux x86-64 hosts can also cross-compile
+[Windows](docs/WINDOWS_CROSS.md) and [macOS](docs/MACOS_CROSS.md) packages using
+locked toolchains and official PGO inputs. Validate the resulting packages on
+their target operating systems before release.
+
+## Patches <img src="docs/assets/patches.png" alt="" width="28">
+
+The [patch manifest](patches/manifest.json) lists the Firefox patches in
+application order. The [patch guide](docs/PATCHES.md) explains patch roles,
+source overlays, and generated assets; [preferences and policies](docs/PREFERENCES.md)
+describes the product defaults and their limits.
+
+The [documentation index](docs/README.md) links the full set of guides,
+including source management, localization, release assembly, and debugging.
+
+## Credits and license
+
+Mercury draws on work from [LibreWolf](https://gitlab.com/librewolf-community),
+[Waterfox](https://github.com/WaterfoxCo/Waterfox),
+[Ghostery](https://github.com/ghostery/user-agent-desktop), and
+[Betterfox](https://github.com/yokoffing/Betterfox).
+
+See [LICENSE.md](LICENSE.md) for the Mozilla Public License 2.0. Third-party
+files retain their own license and attribution notices.

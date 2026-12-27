@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 """Load Mercury's pinned Firefox and localization release metadata."""
 
 # Copyright (c) 2026 Alex313031 and gz83.
@@ -7,8 +9,9 @@ import re
 from pathlib import Path
 from typing import Any
 
+from . import REPOSITORY_ROOT
 
-REPOSITORY_ROOT = Path(__file__).resolve().parent
+
 CONFIG_PATH = REPOSITORY_ROOT / "release.json"
 PATCH_DIRECTORY = REPOSITORY_ROOT / "patches" / "firefox"
 PATCH_MANIFEST_PATH = REPOSITORY_ROOT / "patches" / "manifest.json"

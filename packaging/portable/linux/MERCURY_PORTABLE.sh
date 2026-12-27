@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-launcher_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+launcher_dir="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 mercury_binary="$launcher_dir/mercury/mercury"
 profile_dir="$launcher_dir/USER_DATA"
 
