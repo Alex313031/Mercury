@@ -160,8 +160,28 @@ the PGO specification, receipt, file hashes, and actual compiler identities.
 Official Linux and Windows/macOS cross builds also record
 toolchain locks, installation receipts, and
 the selected PGO/JAR-log hashes. Packaging tools and templates have a separate
-digest, so changing only a packaging helper or documentation does not by
-itself invalidate the compiled browser.
+digest, so changing only a packaging helper does not by itself invalidate the
+compiled browser. Documentation that is not a build input also leaves build
+records valid.
+
+The distributed notices are an exception: `docs/PRIVACY.md`, `docs/SOURCE_CODE.md`
+and `LICENSE.md` are copied by setup and included in the build-input digest.
+For application packages, changing them requires rerunning `setup`, `build`
+and `package`. The build may be incremental, but the wrappers still require an
+updated build record; full localized repacks need that refreshed base package.
+
+If only these notices changed and you are generating XPIs with `--langpacks-only`,
+rerun `setup` and `l10n repack` with a new output directory. No separate browser
+`build` or `package` step is required for this mode. The configured target and
+tools are still required; the existing localization workspace can be reused if
+its catalog, generator and reference inputs remain valid. Regenerating XPIs
+does not refresh the application build record. Use a new localization output
+directory in either mode because the recorded inputs have changed.
+
+If an edited patch was already applied, `setup` may report a conflict instead
+of upgrading it. Save local changes and artifacts, restore the pinned Firefox
+baseline, and apply the new patch set. See
+[source restoration](CLI.md#restore-or-update-firefox-sources) before cleanup.
 
 | What changed | Required next step |
 | --- | --- |
@@ -169,7 +189,8 @@ itself invalidate the compiled browser.
 | Toolchain, SDK/sysroot, PGO lock, or PGO mode | Prepare the matching tools/data, then rebuild and package the target. |
 | Packaging tools or templates only | Package the matching completed build again; use a new localization output directory. |
 | Translation catalog, generator, or localization references | Prepare a new localization workspace and output directory. Rebuild the base too if browser source inputs changed. |
-| Documentation only | No browser rebuild or package regeneration. |
+| Distributed notices only (`docs/PRIVACY.md`, `docs/SOURCE_CODE.md`, `LICENSE.md`) | Applications/full repacks: rerun `setup`, `build` and `package` to refresh the base. XPIs only: rerun `setup` and `l10n repack --langpacks-only`, without a browser build. Both localization modes need a new output directory. |
+| Documentation not used as a build input | No browser rebuild or package regeneration. |
 
 `MERCURY_L10N_REPACK` is reserved for localization child processes. A base
 `build` rejects a nonempty value so it cannot silently skip the profile's PGO

@@ -41,42 +41,87 @@ translation service, validates the generated Fluent resources, and writes
 
 The workspace must remain a Git work-tree root at the pinned localization
 commit. Its marker records locale/review metadata and hashes of the catalog,
-generator, English references, and controlled resources. Marker validation
+generator, English references, and controlled resources, including per-message
+review states and upstream fallbacks in adapted resources. Marker validation
 checks those inputs again; editing marker metadata cannot promote a draft to
 reviewed. Changes to these inputs require a newly prepared workspace.
 
 ## Translation ownership and review
 
-[`l10n/translations.json`](../l10n/translations.json) owns Mercury-specific
-messages and review states. The current catalog has two reviewed locales,
-`zh-CN` and `zh-TW`, and 101 `machine-draft` locales. These states describe
-Mercury's additions, not the review status of Mozilla's remaining translations.
+Mercury uses the pinned upstream translations plus a small, checked-in delta.
+Unchanged messages stay upstream-owned. Preparation does not translate the whole
+Firefox catalog, contact translation services, or alter the source repository.
+The generated workspace is a build input, not another translation repository to
+maintain. All merging happens during preparation and packaging; there is no new
+runtime translation layer.
 
-Mercury controls 14 messages per external locale: the About attribution, the
-Linux temporary-profile desktop action, and 12 network-error messages. Existing
-Mozilla network-error translations are retained with product-name replacements
-unless the catalog supplies a reviewed translation or explicit correction.
-Drafts fill missing messages and Mercury additions. Fluent arguments, gender
-selectors, grammatical suffixes, overlay names, and `%S` placeholders must be
-preserved.
+[`l10n/translations.json`](../l10n/translations.json) contains exactly four
+Mercury-owned messages for each of the 103 external locales:
 
-The catalog records each draft's exact translation target. A target can differ
-from the locale when a related language was used, such as `an` using `es`.
-The manifest exposes this as `machine-draft/<target>`; include that manifest
-when distributing draft artifacts and do not label them as human-reviewed.
+| Message | Purpose |
+| --- | --- |
+| `mercury-about-project` | Independent-project statement and upstream credit |
+| `mercury-logo-copyright` | Copyright notice specifically for Mercury logos |
+| `desktop-action-open-temp-profile` | Mercury's Linux desktop action |
+| `mercury-langpack-description` | Localized description of the Mercury language pack |
+
+Each entry targets its own locale. There are no substitute-language targets or
+English-fallback entries for these messages. All four must be present, and Fluent
+syntax, required project links, brand references and metadata constraints must
+validate. These checks cannot establish natural-language accuracy.
+
+Review is recorded per message in the `reviewedMessages` object, with a named
+reviewer, date, and SHA-256 digests of the exact English reference and translation.
+A changed text invalidates its review. A locale has `reviewed` status only when
+all four Mercury messages have valid records; otherwise its status is
+`machine-draft`. These statuses describe the Mercury delta, not Mozilla's upstream
+translations. `draftSources` records translation-generation provenance.
+Use `mercury l10n locales review-status --translations l10n/translations.json`
+for current counts, and retain its TSV with the release records. See the
+[review workflow](#maintaining-translations-and-upgrading-firefox).
+
+The catalog also records each Mercury message's exact English reference in
+`sourceMessages`, keyed by resource path and message ID. Preparation fails when
+those references change without a catalog update. Update only the affected
+translations and clear their review records until reviewed again. Use new
+`mercury-*` Fluent IDs when changing upstream meaning; the existing desktop-action
+ID remains for compatibility. Do not copy unrelated upstream messages into the
+delta catalog.
+
+For the 12 legacy network-error messages with hard-coded product names, preparation
+reuses the upstream translation and replaces the browser name only within that
+explicit message list. Missing entries use the Mercury-branded English reference
+and are reported separately. There are no stored network-error drafts to shadow
+future upstream translations. Other missing upstream messages retain Firefox's
+normal merge/runtime fallback behavior. This workflow does not promise an
+entirely translated browser.
+
+The current catalog schema is 6 and workspace marker schema is 11. Workspaces
+with older schemas are rejected. Prepare a new workspace and use a new output
+directory after a schema change; do not relabel old XPIs as newly generated ones.
 
 ### Mozilla product attribution
 
 `about:preferences#moreFromMozilla` retains Mozilla's products, links, icons,
-and translated descriptions. Its names refer to Mozilla and Firefox, not
-Mercury's maintainers. The English patch and localization generator use
-page-scoped terms copied from each locale's official Firefox branding,
-including grammatical attributes; missing terms fall back to the English
-reference. This leaves Mercury's global branding intact.
+and translated descriptions. Page-scoped terms preserve each locale's official
+Firefox names and grammatical attributes without changing Mercury's global
+branding. Missing upstream terms fall back to the English reference and are
+recorded in `upstreamFallbacks`.
 
-Terms of Use and Privacy labels also retain the names of their Mozilla
-destinations. Changing those labels requires corresponding Mercury-owned
-pages. Unrelated translated prose remains maintained by Mozilla.
+The About dialog copies the locale's upstream `trademarkInfo` into a separate
+`mercury-upstream-trademark` message, preserving the owner and wording. All 103
+pinned locales provide that notice. Mercury's logo copyright is shown separately
+in a Mercury-owned localized message explicitly limited to the logos. It does not
+reassign Mozilla's marks or the entire browser's copyright to Mercury's maintainers. The independent-project statement remains a Mercury-owned translation.
+
+Terms of Use and Privacy labels retain the names of their Mozilla destinations
+where those external-service links are shown. Mercury's About dialog omits
+Firefox's browser terms/privacy links and Mozilla fundraising/referral prompts.
+It links to Mercury's [privacy notice](PRIVACY.md), reusing the unchanged upstream
+translation of the generic “Privacy Notice” label. The notice itself is currently
+English; this is separate from the four translated Mercury UI messages.
+Keep upstream license notices and contributor credits; do not globally replace
+Mozilla or Firefox, or imply endorsement. See [BRANDING.md](BRANDING.md).
 
 ## Choose the output mode
 
@@ -168,8 +213,14 @@ The published application basename is
 archive suffix or `.installer.exe`. Both macOS cross profiles explicitly
 select DMG; never rename a TAR file to DMG.
 
-Language packs use `langpack-<locale>@mercury.alex313031.github.io` and Mercury
-manifest names. They contain no CPU-specific native code and can be shared
+Language packs use `langpack-<locale>@mercury.alex313031.github.io`. Their names
+use `Mercury — <native language name>` from Firefox's locale-name table, and their
+descriptions use the Mercury delta translation. The manifest identifies
+`Alex313031, gz83` as the publisher. Upstream translation-author and contributor
+credits, including the original metadata license header, are retained separately
+in `browser/mercury-langpack-metadata.ftl` inside the XPI. Those credits do not
+identify Mozilla as the publisher of the modified package. Language packs contain
+no CPU-specific native code and can be shared
 among SSE3/SSE4/AVX/AVX2 builds of the same release and platform. Platform or
 architecture resource conditions can differ; compare hashes and test the
 relevant targets before deduplicating those outputs. Publish and update XPIs
@@ -178,7 +229,12 @@ The batch excludes `en-US`; a separate English XPI is an advanced manual build,
 not an output of `--all-locales`.
 
 Validation checks XPI structure/CRCs, extension identity, locale, resource
-mappings, version, and application compatibility. Full packages also require
+mappings, version, and application compatibility. It also checks the localized
+description, translation credits, and the packaged project, logo copyright and
+trademark notices against the prepared workspace, rejecting missing or stale
+attribution. Both application packages and XPIs must contain the current Mercury
+privacy notice, source instructions and MPL text. Applications carry them under
+`distribution/`; XPIs carry them under `browser/`. Full packages also require
 matching source stamp, BuildID, architecture, UI locale, and native browser/XUL
 hashes from the en-US base. EXE and DMG inspection requires `7zz` or `7z` and
 reads payloads without running installers. These checks do not certify signing,
@@ -190,6 +246,23 @@ An unsuccessful run can leave a manifest with incomplete entries and an empty
 `SHA256SUMS`. Keep the TSV, checksums, input record, and hidden run-state file
 with the artifacts. Publishing here means validating and naming local files;
 it does not upload them.
+
+The manifest separates Mercury review from upstream completeness:
+
+| Column | Meaning |
+| --- | --- |
+| `mercury_messages` | `reviewed` only when all four Mercury messages are reviewed; otherwise `machine-draft` |
+| `reviewed_mercury_messages` | Individually reviewed Mercury message IDs |
+| `adapted_upstream_fallbacks` | Missing upstream messages/terms in the limited resources Mercury adapts |
+| `upstream_reference_entries`, `upstream_missing_entries` | Counts from the generated XPI's upstream `coverage.json`, when present |
+
+The upstream coverage index describes merge resources, not the number of English
+strings users will see; it may include platform-inactive resources. Missing index
+data, dry runs and incomplete artifacts say `not-recorded`, never zero. Preparation
+fills the separately listed adapted-resource gaps before upstream merge runs, so
+those entries are not counted again as missing in the merge index. Brand
+substitutions and upstream missing translations are not translation review.
+English remains the final runtime fallback for unavailable translations or packs.
 
 ## Resume and changed inputs
 
@@ -211,11 +284,18 @@ records cannot be migrated by editing JSON or reusing old artifacts.
 | Other localization workspace edits | Keep the pinned HEAD; use a new output directory |
 | Workspace path, object-directory path, target/profile, or packaging tools | Use a new output directory; reconfigure/rebuild the matching target as needed |
 | Browser source, compilation settings, or base package | Rebuild/repackage the base when its inputs changed; use a new output directory |
+| Distributed notices only (`docs/PRIVACY.md`, `docs/SOURCE_CODE.md`, `LICENSE.md`) | Rerun `setup` and use a new output directory. Full repacks need a refreshed base build/package; `--langpacks-only` can regenerate XPIs without a browser build or base package. |
+
+When only the distributed notices change, the existing localization workspace
+can be reused if its marker remains valid; these notices are not translation
+catalog or reference-message inputs. Both modes must start a new output batch,
+because the source-input digest changes. Generating XPIs alone does not update
+an application's build record or packages.
 
 Uncommitted edits outside controlled resources can be recorded, but cannot
 change during a run or between resumes. Do not commit the generated workspace:
-its HEAD must remain at the pin. A missing or incompatible base build record
-must be regenerated through the build/package wrappers; see
+its HEAD must remain at the pin. For full repacks, a missing or incompatible
+base build record must be regenerated through the build/package wrappers; see
 [BUILDING.md](BUILDING.md#build-records-and-input-changes).
 
 ## Debian and portable outputs
@@ -277,17 +357,47 @@ packages and shared XPIs are the supported batch workflow; see
 
 ## Maintaining translations and upgrading Firefox
 
-To promote a draft, review its entry in `l10n/translations.json`, provide all
-14 controlled messages, set `status` to `reviewed`, and set `target` to the
-locale itself. Preserve the Fluent and placeholder contracts, then prepare a
-new workspace and output directory. Editing the marker alone is insufficient.
+Before freezing release inputs or preparing a release localization workspace,
+export a review sheet without preparing or compiling Firefox:
 
-For a Firefox upgrade, read the new source's `l10n-changesets.json` and set
-`release.json` to its matching localization commit along with the new Firefox
-pins. Do not hand-edit the upstream locale manifest to force a match. Recheck
-locale/platform membership, required message keys, branding references, patch
-roles, and catalog coverage. Remove obsolete drafts when upstream translations
-become available, while retaining any deliberate product-name corrections.
+```bash
+./mercury l10n locales review-status --translations l10n/translations.json \
+  --output /path/to/mercury-review.tsv
+```
+
+A fluent speaker must check meaning, grammar, negation of affiliation/sponsorship/
+endorsement, placeholders, overlay names and attribution. After that review, add
+an entry under the locale's `reviewedMessages`, keyed by the message ID, with
+`reviewer`, `reviewedAt` (YYYY-MM-DD), `sourceSha256` and `translationSha256`.
+Use the exact digests in the sheet; never invent a reviewer or mark a draft
+reviewed merely because a parser accepts it. The command rejects stale digests
+and invalid/future dates. Existing translated text stays in `messages`.
+
+After recording the reviews, check the selected release languages before
+freezing the catalog and running `l10n prepare`:
+
+```bash
+./mercury l10n locales review-status --translations l10n/translations.json \
+  --locales zh-CN zh-TW --require-reviewed
+```
+
+Omit `--locales` to check all 103 languages. `--require-reviewed` exits nonzero
+until every selected message has a valid review record. Draft preparation and
+local packaging remain available. This check verifies records, not the reviewer's
+identity or language proficiency. Prepare a fresh workspace and output directory
+after updating the catalog; editing marker metadata alone cannot promote a draft.
+Review-record edits also change the catalog hash, even when translated text is
+unchanged. Recheck the frozen catalog before publication without modifying it;
+if a correction is needed, regenerate the affected localization outputs.
+
+For a Firefox upgrade, use the new source's `l10n-changesets.json` to update
+`release.json` with matching Firefox and localization pins. Recheck locale/platform
+membership, reference patch roles, the narrowly scoped brand substitutions and
+upstream trademark/product terms. Unchanged upstream messages automatically use
+the new pinned translations. Update `sourceMessages` and the affected delta
+translations only when Mercury's English wording changes; remove obsolete delta
+messages and clear review records for changed translations. Never update the
+English snapshot alone merely to bypass the preparation check.
 
 Prepare fresh workspaces and outputs, then verify language-pack installation,
 locale switching and restart, About and network-error text, desktop actions,

@@ -58,6 +58,9 @@ PROFILE_CONFIGS: dict[str, tuple[str, str]] = {
 }
 
 FILE_OVERLAYS = (
+    ("docs/PRIVACY.md", "browser/app/distribution/mercury-privacy.md"),
+    ("docs/SOURCE_CODE.md", "browser/app/distribution/mercury-source.txt"),
+    ("LICENSE.md", "browser/app/distribution/mercury-license.txt"),
     ("app/mercury.exe.manifest", "browser/app/mercury.exe.manifest"),
     ("app/module.ver", "browser/app/module.ver"),
     (

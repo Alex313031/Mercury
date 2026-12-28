@@ -1,6 +1,9 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Mercury language packs
 Source: https://github.com/Alex313031/Mercury
+Comment: Use the exact source archive and SOURCE-RECORD.json accompanying the
+ release. The application distribution directory and language-pack browser
+ directory contain mercury-source.txt with source and licence instructions.
 
 Files: *
 Copyright: 1998-2026 Mozilla contributors

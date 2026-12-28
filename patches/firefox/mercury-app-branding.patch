@@ -1,7 +1,42 @@
+diff --git a/browser/app/moz.build b/browser/app/moz.build
+index e0bcda1..279bd27 100644
+--- a/browser/app/moz.build
++++ b/browser/app/moz.build
+@@ -279,29 +279,6 @@ for icon in ("firefox", "document", "newwindow", "newtab", "pbmode", "document_p
+         icon,
+     )
+ 
+-# User-selectable custom launcher icons (see CustomIconManager.sys.mjs). Unlike
+-# the branding icons above, these are channel-agnostic decorations, so they live
+-# in a single shared location rather than per-branding-directory. The same
+-# source file is also shipped into omni.ja via browser/components/shell/jar.mn
+-# so the about:settings picker can render a preview of it.
+-for icon in (
+-    "retro2004",
+-    "retro2017",
+-    "pride",
+-    "minimal-dark",
+-    "minimal-light",
+-    "pixelated",
+-    "momo",
+-    "kit",
+-):
+-    # Hyphens aren't valid in the C macro name, so map e.g. minimal-dark ->
+-    # CUSTOM_MINIMAL_DARK_ICO.
+-    macro = "CUSTOM_" + icon.upper().replace("-", "_") + "_ICO"
+-    DEFINES[macro] = '"%s/browser/components/shell/icons/%s.ico"' % (
+-        TOPSRCDIR,
+-        icon,
+-    )
+-
+ if CONFIG["MOZ_ASAN"] or CONFIG["MOZ_DEBUG"]:
+     WINCONSOLE = True
+ else:
 diff --git a/browser/app/nsBrowserApp.cpp b/browser/app/nsBrowserApp.cpp
+index 1fbef26..6438c69 100644
 --- a/browser/app/nsBrowserApp.cpp
 +++ b/browser/app/nsBrowserApp.cpp
-@@ -142,7 +142,7 @@ static MOZ_FORMAT_PRINTF(1, 2) void Output(const char* fmt, ...) {
+@@ -144,7 +144,7 @@ static MOZ_FORMAT_PRINTF(1, 2) void Output(const char* fmt, ...) {
        decltype(MessageBoxW)* messageBoxW =
            (decltype(MessageBoxW)*)GetProcAddress(user32, "MessageBoxW");
        if (messageBoxW) {
@@ -10,3 +45,330 @@ diff --git a/browser/app/nsBrowserApp.cpp b/browser/app/nsBrowserApp.cpp
                      MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
        } else {
          showMessageBox = false;
+diff --git a/browser/app/splash.rc b/browser/app/splash.rc
+index ee499e2..d1e9298 100644
+--- a/browser/app/splash.rc
++++ b/browser/app/splash.rc
+@@ -12,14 +12,15 @@ IDI_NEWWINDOW ICON NEWWINDOW_ICO
+ IDI_NEWTAB ICON NEWTAB_ICO
+ IDI_PBMODE ICON PBMODE_ICO
+ IDI_DOCUMENT_PDF ICON DOCUMENT_PDF_ICO
+-IDI_CUSTOM_RETRO2004 ICON CUSTOM_RETRO2004_ICO
+-IDI_CUSTOM_RETRO2017 ICON CUSTOM_RETRO2017_ICO
+-IDI_CUSTOM_PRIDE ICON CUSTOM_PRIDE_ICO
+-IDI_CUSTOM_MINIMAL_DARK ICON CUSTOM_MINIMAL_DARK_ICO
+-IDI_CUSTOM_MINIMAL_LIGHT ICON CUSTOM_MINIMAL_LIGHT_ICO
+-IDI_CUSTOM_PIXELATED ICON CUSTOM_PIXELATED_ICO
+-IDI_CUSTOM_MOMO ICON CUSTOM_MOMO_ICO
+-IDI_CUSTOM_KIT ICON CUSTOM_KIT_ICO
++// Retain published resource IDs for existing shortcuts, using Mercury artwork.
++IDI_CUSTOM_RETRO2004 ICON FIREFOX_ICO
++IDI_CUSTOM_RETRO2017 ICON FIREFOX_ICO
++IDI_CUSTOM_PRIDE ICON FIREFOX_ICO
++IDI_CUSTOM_MINIMAL_DARK ICON FIREFOX_ICO
++IDI_CUSTOM_MINIMAL_LIGHT ICON FIREFOX_ICO
++IDI_CUSTOM_PIXELATED ICON FIREFOX_ICO
++IDI_CUSTOM_MOMO ICON FIREFOX_ICO
++IDI_CUSTOM_KIT ICON FIREFOX_ICO
+ 
+ STRINGTABLE DISCARDABLE
+ BEGIN
+diff --git a/browser/base/content/aboutDialog.js b/browser/base/content/aboutDialog.js
+index 9ce7aa0..ba0227a 100644
+--- a/browser/base/content/aboutDialog.js
++++ b/browser/base/content/aboutDialog.js
+@@ -12,11 +12,6 @@ var { AppConstants } = ChromeUtils.importESModule(
+   "resource://gre/modules/AppConstants.sys.mjs"
+ );
+ 
+-const lazy = {};
+-ChromeUtils.defineESModuleGetters(lazy, {
+-  Referrals: "moz-src:///browser/components/referrals/Referrals.sys.mjs",
+-});
+-
+ if (AppConstants.MOZ_UPDATER) {
+   Services.scriptloader.loadSubScript(
+     "chrome://browser/content/aboutDialog-appUpdater.js",
+@@ -75,7 +70,6 @@ function init() {
+     versionAttributes.isodate = `${year}-${month}-${day}`;
+ 
+     document.getElementById("experimental").hidden = false;
+-    document.getElementById("communityDesc").hidden = true;
+   }
+ 
+   // Use Fluent arguments for append version and the architecture of the build
+@@ -117,52 +111,6 @@ function init() {
+     }
+   }
+ 
+-  // contributeDescReferrals contains the Share Firefox link, so we
+-  // toggle which description based on the referrals config flag
+-  let referralsEnabled = Services.prefs.getBoolPref(
+-    "browser.referrals.enabled",
+-    false
+-  );
+-  document.getElementById("contributeDesc").hidden = referralsEnabled;
+-  let contributeDescReferrals = document.getElementById(
+-    "contributeDescReferrals"
+-  );
+-  contributeDescReferrals.hidden = !referralsEnabled;
+-
+-  // An element named directly by aria-describedby is still read out while it
+-  // is hidden, so the list has to name whichever blurb is shown. Rewrite
+-  // either id to the shown one so this holds whatever state we started from.
+-  let shownContributeDescId = referralsEnabled
+-    ? "contributeDescReferrals"
+-    : "contributeDesc";
+-  let describedBy = document.documentElement
+-    .getAttribute("aria-describedby")
+-    .split(" ")
+-    .map(id =>
+-      id == "contributeDesc" || id == "contributeDescReferrals"
+-        ? shownContributeDescId
+-        : id
+-    );
+-  document.documentElement.setAttribute(
+-    "aria-describedby",
+-    [...new Set(describedBy)].join(" ")
+-  );
+-
+-  if (referralsEnabled) {
+-    contributeDescReferrals.addEventListener(
+-      "click",
+-      event => {
+-        if (
+-          event.target.closest('[data-l10n-name="helpus-shareFirefoxLink"]')
+-        ) {
+-          event.preventDefault();
+-          lazy.Referrals.openReferralsTab(window, "about_dialog");
+-        }
+-      },
+-      true
+-    );
+-  }
+-
+   if (AppConstants.IS_ESR) {
+     document.getElementById("release").hidden = false;
+   }
+diff --git a/browser/base/content/aboutDialog.xhtml b/browser/base/content/aboutDialog.xhtml
+index 6effd77..6baf9e9 100644
+--- a/browser/base/content/aboutDialog.xhtml
++++ b/browser/base/content/aboutDialog.xhtml
+@@ -14,7 +14,7 @@
+         data-l10n-id="aboutDialog-title"
+ #endif
+         role="dialog"
+-        aria-describedby="version distribution distributionId communityDesc contributeDesc trademark"
++        aria-describedby="version distribution distributionId communityDesc trademark"
+         >
+ #ifdef XP_MACOSX
+ #include macWindow.inc.xhtml
+@@ -119,24 +119,12 @@
+ #endif
+           <vbox id="experimental" hidden="true">
+             <description class="text-blurb" id="warningDesc" data-l10n-id="warningDesc-version"></description>
+-            <description class="text-blurb" id="communityExperimentalDesc" data-l10n-id="community-exp">
+-              <label is="text-link" href="https://www.mozilla.org/?utm_source=firefox-browser&#38;utm_medium=firefox-desktop&#38;utm_campaign=about-dialog" data-l10n-name="community-exp-mozillaLink"/>
+-              <label is="text-link" useoriginprincipal="true" href="about:credits" data-l10n-name="community-exp-creditsLink"/>
+-            </description>
+           </vbox>
+-          <description class="text-blurb" id="communityDesc" data-l10n-id="community-2">
+-            <label is="text-link" href="https://www.mozilla.org/?utm_source=firefox-browser&#38;utm_medium=firefox-desktop&#38;utm_campaign=about-dialog" data-l10n-name="community-mozillaLink"/>
++          <description class="text-blurb" id="communityDesc" data-l10n-id="mercury-about-project">
++            <label is="text-link" href="https://github.com/Alex313031/Mercury" data-l10n-name="mercury-projectLink"/>
++            <label is="text-link" href="https://www.mozilla.org/" data-l10n-name="community-mozillaLink"/>
+             <label is="text-link" useoriginprincipal="true" href="about:credits" data-l10n-name="community-creditsLink"/>
+           </description>
+-          <description class="text-blurb" id="contributeDesc" data-l10n-id="helpus">
+-            <label is="text-link" href="https://foundation.mozilla.org/?form=firefox-about" data-l10n-name="helpus-donateLink"/>
+-            <label is="text-link" href="https://www.mozilla.org/contribute/?utm_source=firefox-browser&#38;utm_medium=firefox-desktop&#38;utm_campaign=about-dialog" data-l10n-name="helpus-getInvolvedLink"/>
+-          </description>
+-          <description class="text-blurb" id="contributeDescReferrals" data-l10n-id="helpus-referrals2" hidden="true">
+-            <label is="text-link" href="https://foundation.mozilla.org/?form=firefox-about" data-l10n-name="helpus-donateLink"/>
+-            <label is="text-link" useoriginprincipal="true" href="about:referrals" data-l10n-name="helpus-shareFirefoxLink"/>
+-            <label is="text-link" href="https://www.mozilla.org/contribute/?utm_source=firefox-browser&#38;utm_medium=firefox-desktop&#38;utm_campaign=about-dialog" data-l10n-name="helpus-getInvolvedLink"/>
+-          </description>
+ 
+         </vbox>
+       </vbox>
+@@ -144,10 +132,10 @@
+     <vbox id="bottomBox">
+       <hbox pack="center">
+         <label is="text-link" class="bottom-link" useoriginprincipal="true" href="about:license" data-l10n-id="bottomLinks-license"/>
+-        <label is="text-link" class="bottom-link" href="https://www.mozilla.org/about/legal/terms/firefox/" data-l10n-id="bottom-links-terms"/>
+-        <label is="text-link" class="bottom-link" href="https://www.mozilla.org/privacy/firefox/?utm_source=firefox-browser&#38;utm_medium=firefox-desktop&#38;utm_campaign=about-dialog" data-l10n-id="bottom-links-privacy"/>
++        <label is="text-link" class="bottom-link" href="https://github.com/Alex313031/Mercury/blob/main/docs/PRIVACY.md" data-l10n-id="bottom-links-privacy"/>
+       </hbox>
+-      <description id="trademark" data-l10n-id="trademarkInfo"></description>
++      <description data-l10n-id="mercury-logo-copyright"></description>
++      <description id="trademark" data-l10n-id="mercury-upstream-trademark"></description>
+     </vbox>
+   </html:div>
+ 
+diff --git a/browser/components/preferences/config/about-firefox.mjs b/browser/components/preferences/config/about-firefox.mjs
+index 0d2135d..3a79276 100644
+--- a/browser/components/preferences/config/about-firefox.mjs
++++ b/browser/components/preferences/config/about-firefox.mjs
+@@ -587,14 +587,16 @@ SettingGroupManager.registerGroups({
+             id: "supportGetHelp",
+             l10nId: "support-get-help",
+             control: "moz-box-link",
+-            supportPage: "preferences",
++            controlAttrs: {
++              href: "https://github.com/Alex313031/Mercury/issues",
++            },
+           },
+           {
+             id: "supportShareIdeas",
+             l10nId: "support-share-ideas",
+             control: "moz-box-link",
+             controlAttrs: {
+-              href: "https://connect.mozilla.org/",
++              href: "https://github.com/Alex313031/Mercury/issues",
+             },
+           },
+         ],
+diff --git a/browser/components/preferences/config/appearance.mjs b/browser/components/preferences/config/appearance.mjs
+index 7675fab..81a24ad 100644
+--- a/browser/components/preferences/config/appearance.mjs
++++ b/browser/components/preferences/config/appearance.mjs
+@@ -371,7 +371,7 @@ SettingGroupManager.registerGroups({
+   },
+   browserIconEntry: {
+     l10nId: "appearance-browser-icon-entry-group",
+-    iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
++    iconSrc: "chrome://branding/content/about-logo.svg",
+     headingLevel: 2,
+     controlAttrs: { badge: "new" },
+     items: [
+diff --git a/browser/components/preferences/config/languages.mjs b/browser/components/preferences/config/languages.mjs
+index 3e873df..ed2113a 100644
+--- a/browser/components/preferences/config/languages.mjs
++++ b/browser/components/preferences/config/languages.mjs
+@@ -867,7 +867,7 @@ SettingGroupManager.registerGroups({
+     inProgress: true,
+     l10nId: "browser-language-heading",
+     headingLevel: 2,
+-    iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
++    iconSrc: "chrome://branding/content/about-logo.svg",
+     items: [
+       {
+         id: "browserLanguagePreferred",
+diff --git a/browser/components/preferences/preferences.js b/browser/components/preferences/preferences.js
+index 3d1fb3e..d1cb892 100644
+--- a/browser/components/preferences/preferences.js
++++ b/browser/components/preferences/preferences.js
+@@ -250,8 +250,8 @@ var gCurrentHistoryEntryId = null;
+ const CONFIG_PANES = Object.freeze({
+   about: {
+     l10nId: "about-firefox-header",
+-    iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
+-    groupIds: ["updates", "support", "newsletter"],
++    iconSrc: "chrome://branding/content/about-logo.svg",
++    groupIds: ["updates", "support"],
+     module: "chrome://browser/content/preferences/config/about-firefox.mjs",
+     visible: () => srdSectionPrefs.all,
+   },
+@@ -623,7 +623,7 @@ function init_all() {
+     ) {
+       SettingPaneManager.registerPane("browserIcon", {
+         parent: "appearance",
+-        iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
++        iconSrc: "chrome://branding/content/about-logo.svg",
+         l10nId: "appearance-browser-icon-subpage-title",
+         groupIds: ["browserIconBasic", "browserIconBonus"],
+         module: "chrome://browser/content/preferences/config/browser-icon.mjs",
+diff --git a/browser/components/preferences/preferences.xhtml b/browser/components/preferences/preferences.xhtml
+index 981ba10..9d8fc7f 100644
+--- a/browser/components/preferences/preferences.xhtml
++++ b/browser/components/preferences/preferences.xhtml
+@@ -180,7 +180,7 @@
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-about-firefox"
+         view="paneAbout"
+-        iconsrc="chrome://browser/skin/sidebar/firefox.svg"
++        iconsrc="chrome://branding/content/about-logo.svg"
+         data-l10n-id="pane-about-firefox-title">
+       </html:moz-page-nav-button>
+       <html:moz-page-nav-button id="category-more-from-mozilla"
+diff --git a/browser/components/shell/CustomIconManager.sys.mjs b/browser/components/shell/CustomIconManager.sys.mjs
+index 605bf06..600da53 100644
+--- a/browser/components/shell/CustomIconManager.sys.mjs
++++ b/browser/components/shell/CustomIconManager.sys.mjs
+@@ -43,6 +43,7 @@ const kCommonShortcut = "common";
+  * preview is chosen by the document's own color scheme (the surface it renders
+  * on). These differ only when the browser theme is overridden away from the OS.
+  */
++// Mercury ships its own default icon, without the Firefox alternate-icon set.
+ export const ICON_CATALOG = Object.freeze({
+   default: Object.freeze({
+     // The executable's own icon. "default" is the no-override state, selected by
+@@ -53,52 +54,6 @@ export const ICON_CATALOG = Object.freeze({
+     preview: "chrome://branding/content/icon64.png",
+     l10nId: "appearance-browser-icon-default",
+   }),
+-  retro2004: Object.freeze({
+-    iconResourceId: 1100, // IDI_CUSTOM_RETRO2004
+-    preview: "chrome://browser/content/icons/retro2004.ico",
+-    l10nId: "appearance-browser-icon-retro2004",
+-  }),
+-  retro2017: Object.freeze({
+-    iconResourceId: 1101, // IDI_CUSTOM_RETRO2017
+-    preview: "chrome://browser/content/icons/retro2017.ico",
+-    l10nId: "appearance-browser-icon-retro2017",
+-  }),
+-  pride: Object.freeze({
+-    iconResourceId: 1106, // IDI_CUSTOM_PRIDE
+-    preview: "chrome://browser/content/icons/pride.ico",
+-    l10nId: "appearance-browser-icon-pride",
+-  }),
+-  minimal: Object.freeze({
+-    l10nId: "appearance-browser-icon-minimal",
+-    variants: Object.freeze({
+-      dark: Object.freeze({
+-        iconResourceId: 1102, // IDI_CUSTOM_MINIMAL_DARK
+-        preview: "chrome://browser/content/icons/minimal-dark.ico",
+-      }),
+-      light: Object.freeze({
+-        iconResourceId: 1103, // IDI_CUSTOM_MINIMAL_LIGHT
+-        preview: "chrome://browser/content/icons/minimal-light.ico",
+-      }),
+-    }),
+-  }),
+-  kit: Object.freeze({
+-    iconResourceId: 1107, // IDI_CUSTOM_KIT
+-    preview: "chrome://browser/content/icons/kit.ico",
+-    l10nId: "appearance-browser-icon-kit",
+-    gated: true,
+-  }),
+-  pixelated: Object.freeze({
+-    iconResourceId: 1104, // IDI_CUSTOM_PIXELATED
+-    preview: "chrome://browser/content/icons/pixelated.ico",
+-    l10nId: "appearance-browser-icon-pixelated",
+-    gated: true,
+-  }),
+-  momo: Object.freeze({
+-    iconResourceId: 1105, // IDI_CUSTOM_MOMO
+-    preview: "chrome://browser/content/icons/momo.ico",
+-    l10nId: "appearance-browser-icon-momo",
+-    gated: true,
+-  }),
+ });
+ 
+ /**
+diff --git a/browser/components/shell/jar.mn b/browser/components/shell/jar.mn
+index 920dbda..0816cdd 100644
+--- a/browser/components/shell/jar.mn
++++ b/browser/components/shell/jar.mn
+@@ -5,11 +5,3 @@
+ browser.jar:
+ *       content/browser/setDesktopBackground.xhtml            (content/setDesktopBackground.xhtml)
+         content/browser/setDesktopBackground.js               (content/setDesktopBackground.js)
+-        content/browser/icons/retro2004.ico                   (icons/retro2004.ico)
+-        content/browser/icons/retro2017.ico                   (icons/retro2017.ico)
+-        content/browser/icons/pride.ico                       (icons/pride.ico)
+-        content/browser/icons/minimal-dark.ico                (icons/minimal-dark.ico)
+-        content/browser/icons/minimal-light.ico               (icons/minimal-light.ico)
+-        content/browser/icons/pixelated.ico                   (icons/pixelated.ico)
+-        content/browser/icons/momo.ico                        (icons/momo.ico)
+-        content/browser/icons/kit.ico                         (icons/kit.ico)

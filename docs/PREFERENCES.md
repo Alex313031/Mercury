@@ -15,7 +15,7 @@ revision is pinned in [release.json](../release.json).
 | [Build profiles](../mozconfigs/) and [product configuration](../patches/firefox/mercury-build-configuration.patch) | Compiled features and product flags, including updater, telemetry, add-on signing requirements, JXL, and Normandy. |
 | [PGO training patch](../patches/firefox/mercury-profileserver-software-rendering.patch) | Sets `gfx.webrender.software=true` in the local PGO training profile. It does not set the shipped browser's rendering default or modify downloaded PGO profiles. |
 
-The product-default patch currently contains **88 unique preference names**,
+The product-default patch currently contains **90 unique preference names**,
 including one Linux-only GTK preference and seven Sync registrations. Branding
 preferences and the other sources above are separate from this count. Keep the
 patch as the authoritative list rather than maintaining another full copy of
@@ -28,6 +28,8 @@ The main groups in the patch are:
 - **Startup and UI:** restore the previous session by default
   (`browser.startup.page=3`), always show the bookmarks toolbar, adjust tab widths
   and session-undo limits, and disable selected default-browser prompts.
+- **Independent branding:** bypass the Firefox browser terms notification and
+  disable its Windows alternate-icon picker; see [BRANDING.md](BRANDING.md).
 - **New Tab:** provide a default sites list and two shortcut rows, and disable
   the configured Stories, Highlights, sponsored-content, and Contile switches.
 - **Privacy and services:** enable DNT and GPC signals; disable the listed
@@ -66,6 +68,15 @@ when changing an extension version.
 
 ## Conditions and limits
 
+- **Firefox browser terms:** `termsofuse.bypassNotification=true` bypasses the
+  upstream terms-notification gate even with `MOZILLA_OFFICIAL=1`. It does not
+  write an accepted version/date. Mercury supplies a separate [privacy notice](PRIVACY.md)
+  linked from About and packaged with releases; the preference does not record
+  consent to it. Terms for separately used Mozilla services still belong to them.
+- **Windows icons:** `browser.shell.customIcon.enabled=false` hides the picker
+  by default. The app-branding patch also removes its Firefox icon catalog and
+  packaged previews; legacy executable resource IDs use the Mercury app icon.
+  Existing OS icon caches may need a shortcut refresh after installing an update.
 - **Add-on signatures:** `xpinstall.signatures.required=false` and
   `extensions.langpacks.signatures.required=false` are honored in normal use
   only when the build does not require signing. Mercury's mozconfigs clear

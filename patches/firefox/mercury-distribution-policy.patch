@@ -1,22 +1,29 @@
 diff --git a/browser/app/distribution/moz.build b/browser/app/distribution/moz.build
+index b174449..db97ce2 100644
 --- a/browser/app/distribution/moz.build
 +++ b/browser/app/distribution/moz.build
-@@ -8,3 +8,7 @@
+@@ -8,3 +8,10 @@ if CONFIG["BUILT_BY_MOZILLA"]:
      FINAL_TARGET_FILES.distribution += [
          "distribution.ini",
      ]
 +
 +FINAL_TARGET_FILES.distribution += [
++    "mercury-privacy.md",
++    "mercury-source.txt",
++    "mercury-license.txt",
 +    "policies.json",
 +]
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
+index 04bd235..cdbc2e6 100644
 --- a/browser/installer/package-manifest.in
 +++ b/browser/installer/package-manifest.in
-@@ -462,4 +462,6 @@
+@@ -472,4 +472,9 @@ bin/libfreebl_64int_3.so
  
  #if defined(BUILT_BY_MOZILLA)
  @RESPATH@/distribution/*
 +#else
 +@RESPATH@/distribution/policies.json
++@RESPATH@/distribution/mercury-privacy.md
++@RESPATH@/distribution/mercury-source.txt
++@RESPATH@/distribution/mercury-license.txt
  #endif
-

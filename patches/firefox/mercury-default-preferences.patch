@@ -1,8 +1,8 @@
 diff --git a/browser/app/profile/firefox.js b/browser/app/profile/firefox.js
-index cf1a2392c553..b79f73ec5b98 100644
+index cf1a239..a54f587 100644
 --- a/browser/app/profile/firefox.js
 +++ b/browser/app/profile/firefox.js
-@@ -3994,3 +3994,123 @@ pref("distribution.mozillaonline.ignore", true);
+@@ -3994,3 +3994,128 @@ pref("distribution.mozillaonline.ignore", true);
  #ifdef XP_MACOSX
    pref("browser.macAppMenu.setAsDefaultShown", false);
  #endif
@@ -27,6 +27,11 @@ index cf1a2392c553..b79f73ec5b98 100644
 +pref("browser.shell.setDefaultPDFHandler", false);
 +pref("browser.startup.page", 3);
 +pref("browser.warnOnQuitShortcut", false);
++
++// Mozilla's browser terms and optional Firefox icon collection do not describe
++// this independent distribution. Do not record acceptance on the user's behalf.
++pref("termsofuse.bypassNotification", true);
++pref("browser.shell.customIcon.enabled", false);
 +
 +// Privacy, telemetry, studies, and discovery.
 +pref("privacy.donottrackheader.enabled", true);

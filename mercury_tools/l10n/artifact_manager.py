@@ -22,10 +22,15 @@ from typing import Optional
 from ..firefox_build import (
     BUILD_RECORD_SCHEMA, digest_json, packaging_inputs, worktree_digest, write_json,
 )
-from ..package_identity import inspect_package, target_architecture, validate_recorded_build
+from ..package_identity import (
+    inspect_package, target_architecture, validate_recorded_build, validate_release_notices,
+)
 from ..release_config import FIREFOX_COMMIT, FIREFOX_VERSION, L10N_COMMIT
 
 from .locale_manager import (
+    ABOUT_RESOURCE,
+    UPSTREAM_TRADEMARK_KEY,
+    find_ftl_message,
     load_changesets,
     load_marker,
     locales_for_platform,
@@ -37,10 +42,6 @@ from .locale_manager import (
 VERSION_PATTERN = re.compile(r"[0-9]+(?:\.[0-9]+)+")
 ARTIFACT_TAG_PATTERN = re.compile(r"[a-z0-9]+(?:[-_][a-z0-9]+)*")
 LANGPACK_EID_HOST = "mercury.alex313031.github.io"
-BRANDED_MANIFEST_FIELDS = (
-    ("name", "Mercury Language: "),
-    ("description", "Mercury Language Pack for "),
-)
 FileIdentity = tuple[int, int, int, int]
 ArtifactDigest = tuple[str, FileIdentity]
 
@@ -52,6 +53,8 @@ def language_pack_manifest(path: Path) -> tuple[dict, list[str]]:
                 raise ValueError("missing ZIP local-file signature")
         with zipfile.ZipFile(path) as archive:
             members = archive.namelist()
+            if len(members) != len(set(members)):
+                raise ValueError("duplicate ZIP members")
             corrupt_member = archive.testzip()
             if corrupt_member is not None:
                 raise ValueError(
@@ -105,7 +108,9 @@ def language_pack_version(manifest: dict, gecko: dict, version: str) -> Optional
     return None
 
 
-def validate_language_pack(path: Path, locale: str, version: str = FIREFOX_VERSION) -> Optional[str]:
+def validate_language_pack(
+    path: Path, locale: str, version: str, workspace: Path
+) -> Optional[str]:
     try:
         manifest, members = language_pack_manifest(path)
     except ValueError as error:
@@ -148,11 +153,13 @@ def validate_language_pack(path: Path, locale: str, version: str = FIREFOX_VERSI
         return f"language-pack language metadata is invalid for {locale!r}"
     if manifest.get("manifest_version") != 2:
         return "language-pack manifest_version is not 2"
-    for field, prefix in BRANDED_MANIFEST_FIELDS:
+    if manifest.get("author") != "Alex313031, gz83":
+        return "language-pack publisher does not identify the Mercury maintainers"
+    for field in ("name", "description"):
         value = manifest.get(field)
         if not isinstance(value, str) or not value.strip():
             return f"language-pack {field} is invalid"
-        if not value.startswith(prefix):
+        if "Mercury" not in value:
             return f"language-pack {field} does not identify Mercury"
         if "firefox" in value.casefold():
             return f"language-pack {field} still identifies Firefox"
@@ -168,7 +175,57 @@ def validate_language_pack(path: Path, locale: str, version: str = FIREFOX_VERSI
         name.startswith("browser/") and not name.endswith("/") for name in members
     ):
         return "language pack contains no browser localization resources"
+    try:
+        metadata = (workspace / locale / "browser/langpack-metadata.ftl").read_text(
+            encoding="utf-8"
+        ).splitlines(keepends=True)
+        span = find_ftl_message(metadata, "mercury-langpack-description")
+        if span is None:
+            return "prepared Mercury language-pack description is missing"
+        description = "".join(metadata[slice(*span)]).split("=", 1)[1].strip()
+        if manifest["description"] != description:
+            return "language-pack description does not match the prepared translation"
+        if not manifest["name"].startswith("Mercury — ") or len(manifest["name"]) > 45:
+            return "language-pack name does not use the Mercury/native-language format"
+        reference = (workspace / locale / ABOUT_RESOURCE).read_text(
+            encoding="utf-8"
+        ).splitlines(keepends=True)
+        resource = f"browser/localization/{locale}/browser/aboutDialog.ftl"
+        with zipfile.ZipFile(path) as archive:
+            validate_release_notices(archive.open, "browser")
+            actual = archive.read(resource).decode("utf-8").splitlines(keepends=True)
+            credits = archive.read("browser/mercury-langpack-metadata.ftl").decode("utf-8")
+        if credits.rstrip("\n") != "".join(metadata).rstrip("\n"):
+            return "language-pack upstream translation credits are missing or stale"
+        for key in ("mercury-about-project", "mercury-logo-copyright", UPSTREAM_TRADEMARK_KEY):
+            expected_span = find_ftl_message(reference, key)
+            actual_span = find_ftl_message(actual, key)
+            if (expected_span is None or actual_span is None
+                    or actual[slice(*actual_span)] != reference[slice(*expected_span)]):
+                return f"language-pack attribution is missing or stale: {key}"
+        language_pack_coverage(path, locale)
+    except (KeyError, OSError, UnicodeError, ValueError, zipfile.BadZipFile) as error:
+        return f"invalid localized language-pack content: {error}"
     return None
+
+
+def language_pack_coverage(path: Path, locale: str) -> Optional[tuple[int, int]]:
+    with zipfile.ZipFile(path) as archive:
+        resource = f"localization/{locale}/coverage.json"
+        if resource not in archive.namelist():
+            return None
+        coverage = json.loads(archive.read(resource))
+    if not isinstance(coverage, dict):
+        raise ValueError("Invalid upstream localization coverage index")
+    total = missing = 0
+    for entry in coverage.values():
+        if (not isinstance(entry, dict) or type(entry.get("total")) is not int
+                or entry["total"] < 0 or not isinstance(entry.get("missing"), list)
+                or len(entry["missing"]) > entry["total"]):
+            raise ValueError("Invalid upstream localization coverage entry")
+        total += entry["total"]
+        missing += len(entry["missing"])
+    return total, missing
 
 
 def validate_tar_archive(path: Path) -> Optional[str]:
@@ -318,6 +375,8 @@ def validated_artifacts(
     tag: str,
     artifact_kind: str,
     base_identity: Optional[dict] = None,
+    *,
+    workspace: Path,
 ) -> tuple[list[str], list[tuple[str, Path]]]:
     directory = destination / locale
     if directory.is_symlink():
@@ -330,7 +389,7 @@ def validated_artifacts(
     if not langpack.is_file() or langpack.stat().st_size == 0:
         problems.append(f"{native_name}: missing or empty")
     else:
-        problem = validate_language_pack(langpack, locale, version)
+        problem = validate_language_pack(langpack, locale, version, workspace)
         if problem is None:
             artifacts.append((native_name, langpack))
         else:
@@ -600,6 +659,7 @@ def command_resume(args: argparse.Namespace) -> int:
         problems, artifacts = validated_artifacts(
             args.destination, locale, args.platform, args.version,
             args.artifact_tag, args.artifact_kind, base,
+            workspace=args.workspace,
         )
         if not problems:
             try:
@@ -662,6 +722,7 @@ def inventory_artifacts(
                 args.artifact_tag,
                 args.artifact_kind,
                 base,
+                workspace=args.workspace,
             )
             if not problems and locale in resumed:
                 try:
@@ -683,8 +744,12 @@ def inventory_artifacts(
         translation = (
             "reviewed"
             if locale in reviewed
-            else f"machine-draft/{marker['machineDraftTargets'][locale]}"
+            else "machine-draft"
         )
+        coverage = None
+        for native_name, path in artifacts:
+            if native_name == "target.langpack.xpi":
+                coverage = language_pack_coverage(path, locale)
         paths = [path for _native_name, path in artifacts]
         artifact_digests = []
         for path in paths:
@@ -709,6 +774,10 @@ def inventory_artifacts(
                     status,
                     ",".join(path.name for path in paths),
                     ",".join(artifact_digests),
+                    ",".join(marker["reviewedMessages"][locale]),
+                    ",".join(marker["upstreamFallbacks"].get(locale, [])),
+                    str(coverage[0]) if coverage is not None else "not-recorded",
+                    str(coverage[1]) if coverage is not None else "not-recorded",
                 )
             )
         )
@@ -728,8 +797,11 @@ def write_manifest(
         f"# mercury_version={args.version}",
         f"# artifact_tag={args.artifact_tag}",
         f"# artifact_kind={args.artifact_kind}",
+        "# upstream_coverage=merge resource entries, not visible UI strings; not-recorded is not zero",
         f"# inputs_sha256={digest_json(run_inputs(args)) if getattr(args, 'inputs', None) else 'dry-run'}",
-        "locale\tplatform\tmercury_messages\tstatus\tartifacts\tsha256",
+        "locale\tplatform\tmercury_messages\tstatus\tartifacts\tsha256"
+        "\treviewed_mercury_messages\tadapted_upstream_fallbacks"
+        "\tupstream_reference_entries\tupstream_missing_entries",
         *rows,
     ]
     atomic_write_text(args.output, "\n".join(content) + "\n")

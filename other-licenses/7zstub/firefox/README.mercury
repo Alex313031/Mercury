@@ -17,12 +17,12 @@ only these three files over the pinned Firefox tree; it does not replace the
 
 Firefox stores resource.rc with CRLF line endings, so Git encodes the
 `windows-sfx` patch as an exact binary delta. The decoded changes set
-CompanyName and LegalCopyright
-to Alex313031, FileDescription to Mercury Browser Installer, ProductName to
-Mercury, and the minimum-system message to Microsoft Windows 10 or newer.
+CompanyName to Alex313031, FileDescription to Mercury Browser Installer, and
+ProductName to Mercury. LegalCopyright retains the upstream Mozilla attribution.
+The minimum-system message specifies Microsoft Windows 10 or newer.
 
 <!-- BEGIN CURRENT SFX BUILD INFO -->
-The current executables identify themselves as 7-Zip Self-extracting Archive
+The compiler-built parent executables identify themselves as 7-Zip Self-extracting Archive
 18.05 and were rebuilt from the patched Firefox 153 source tree at
 2026-08-09T06:52:34Z. The build inputs and environment recorded by the workflow
 were:
@@ -31,31 +31,57 @@ were:
 - Firefox commit: `0c39e9282688363f5028d0541c17784f7fa5117c`
   (`FIREFOX_153_0_3_RELEASE`)
 - Mercury commit: `b80dd4d4b976cfb4787cc722352dfe00fb1add79`
-- Runner image: `win22` version `20260802.262.1`
 - MSBuild: 17.14.51.32402 with the v142 project toolset
 - Windows SDK: 10.0.22621.0
 - setup.ico SHA-256:
   `750392f32047ff5c5c02c025fb4c2f7eb11ccdb1565ccaa790752ba8633aa698`
 - `windows-sfx` patch SHA-256:
   `75fdbd1a9d775e34737a7b0adea020a783031a79884d9fb24953fa658350f67c`
-- GitHub Actions run:
-  https://github.com/gz83/Mercury/actions/runs/31299823531
 
-Current checked-in executable hashes:
+Compiler-built parent executable hashes (before the notice correction):
 
     76050b1dc74e7a8daae13fdac18c0c3280547136e29a4c2a45790870c89ac247  7zSD.Win32.sfx
     a3d648e42be18d709256bc3feadb1de1785c02337d01dc1a9b0d9053ac0c3c4e  7zSD.ARM64.sfx
 <!-- END CURRENT SFX BUILD INFO -->
+
+
+Resource-only copyright correction (2026-12-28)
+----------------------------------------------
+
+The checked-in unsigned executables were updated without compilation to restore
+`LegalCopyright=Mozilla`. This restores the original upstream notice; Mercury's
+publisher, product name, artwork and modifications do not transfer upstream
+copyright. CompanyName remains Alex313031 and ProductName remains Mercury.
+
+Only the RT_VERSION resource, its resource-directory size and the non-security
+PE checksum changed. The version resource shrank from 680 to 672 bytes. All
+non-resource section bytes, fixed version information, icons and other resources
+were verified unchanged, and LLVM's PE/resource reader accepted both results.
+This is a resource edit of the parent binaries above, not a new compiler build
+or a claim of Windows runtime acceptance. The old workflow attestation covers
+only the parent hashes, not these edited bytes.
+
+Current checked-in executable hashes:
+
+    f37299d75204f8bb19620bab28d9c4a93a045a74089ab4a05578daf4cf8f579f  7zSD.Win32.sfx
+    03d1d714dab0bea40978737bb4e8bd2f5c94c3273022231fce2ce91e86a427b3  7zSD.ARM64.sfx
+
+Current windows-sfx source patch SHA-256:
+
+    660d667cab1c322b3b509237cefc7a0d707b8824d706c470ba9798f962538590
+
+The corrected source patch and rebuild workflow preserve the same upstream
+notice. A future rebuild will produce its own hashes and build provenance.
 
 Compatibility with Firefox 162.0.2
 ---------------------------------
 
 The complete upstream other-licenses/7zstub tree is unchanged between the
 recorded Firefox 153.0.3 build commit above and Firefox 162.0.2 commit
-`240969af5975604545e2a230c17bcb3868808f45`. Mercury's windows-sfx patch,
-setup.ico, and both executables are also unchanged. The 162.0.2 source upgrade
-therefore reuses these inputs without rebuilding them. The build-info block
-above remains their actual provenance, not a claim of a new 162.0.2 build.
+`240969af5975604545e2a230c17bcb3868808f45`. The code and setup.ico remain
+unchanged; the source resource patch and binary copyright fields now include
+the correction documented above. The original build information remains parent
+provenance, not a claim of a new 162.0.2 compiler build.
 Installer generation and execution still require validation after compilation.
 
 Rebuild procedure
@@ -81,8 +107,7 @@ unqualified `WindowsTargetPlatformVersion=10.0`.
 
 For an equivalent local rebuild:
 
-1. Check out Firefox commit
-   `0c39e9282688363f5028d0541c17784f7fa5117c` in a clean tree. There is no need
+1. Check out the Firefox commit pinned in `release.json` in a clean tree. There is no need
    to run `mercury setup` solely to rebuild these files.
 2. Apply the patch carrying the `windows-sfx` role in `patches/manifest.json`
    to the Firefox checkout and copy this directory's setup.ico over Firefox's

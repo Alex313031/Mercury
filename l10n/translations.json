@@ -1,963 +1,1075 @@
 {
-  "schemaVersion": 2,
-  "machineDraftEngine": "Google Translate",
-  "generatedAt": "2026-08-09",
+  "schemaVersion": 6,
   "sourceLocale": "en-US",
+  "sourceMessages": {
+    "browser/browser/aboutDialog.ftl": {
+      "mercury-about-project": "mercury-about-project = { -brand-short-name } is an independent browser maintained by <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 and contributors</label>, based on open-source code from <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> and its <label data-l10n-name=\"community-creditsLink\">contributors</label>. { -brand-short-name } is not affiliated with, sponsored or endorsed by Mozilla.",
+      "mercury-logo-copyright": "mercury-logo-copyright = Mercury logos © Alex313031."
+    },
+    "browser/browser/linuxDesktopEntry.ftl": {
+      "desktop-action-open-temp-profile": "desktop-action-open-temp-profile = Open With Temporary User Profile"
+    },
+    "browser/langpack-metadata.ftl": {
+      "mercury-langpack-description": "mercury-langpack-description = Mercury language pack"
+    }
+  },
+  "draftSources": {
+    "mercury-about-project": {
+      "engine": "OpenAI",
+      "generatedAt": "2026-12-28"
+    },
+    "mercury-langpack-description": {
+      "engine": "OpenAI",
+      "generatedAt": "2026-12-28"
+    },
+    "desktop-action-open-temp-profile": [
+      {
+        "engine": "Google Translate",
+        "generatedAt": "2026-08-09",
+        "locales": [
+          "ach",
+          "af",
+          "ar",
+          "az",
+          "be",
+          "bg",
+          "bn",
+          "br",
+          "bs",
+          "ca",
+          "ca-valencia",
+          "cs",
+          "cy",
+          "da",
+          "de",
+          "el",
+          "en-CA",
+          "en-GB",
+          "eo",
+          "es-AR",
+          "es-CL",
+          "es-ES",
+          "es-MX",
+          "et",
+          "eu",
+          "fa",
+          "ff",
+          "fi",
+          "fr",
+          "fur",
+          "fy-NL",
+          "ga-IE",
+          "gd",
+          "gl",
+          "gn",
+          "gu-IN",
+          "he",
+          "hi-IN",
+          "hr",
+          "hu",
+          "hy-AM",
+          "id",
+          "is",
+          "it",
+          "ja",
+          "ja-JP-mac",
+          "ka",
+          "kk",
+          "km",
+          "kn",
+          "ko",
+          "lt",
+          "lv",
+          "mk",
+          "mr",
+          "ms",
+          "my",
+          "nb-NO",
+          "ne-NP",
+          "nl",
+          "pa-IN",
+          "pl",
+          "pt-BR",
+          "pt-PT",
+          "ro",
+          "ru",
+          "sat",
+          "si",
+          "sk",
+          "sl",
+          "sq",
+          "sr",
+          "sv-SE",
+          "ta",
+          "te",
+          "tg",
+          "th",
+          "tl",
+          "tr",
+          "uk",
+          "ur",
+          "uz",
+          "vi",
+          "xh"
+        ]
+      },
+      {
+        "engine": "OpenAI",
+        "generatedAt": "2026-12-28",
+        "locales": [
+          "an",
+          "ast",
+          "cak",
+          "dsb",
+          "hsb",
+          "ia",
+          "kab",
+          "lij",
+          "nn-NO",
+          "oc",
+          "rm",
+          "sc",
+          "sco",
+          "skr",
+          "son",
+          "szl",
+          "trs"
+        ]
+      }
+    ],
+    "mercury-logo-copyright": {
+      "engine": "OpenAI",
+      "generatedAt": "2026-12-28"
+    }
+  },
   "locales": {
     "ach": {
-      "status": "machine-draft",
-      "target": "ach",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ki yubu ki Alex313031 ki <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">dul ma i wilobo</label> ma gitye ka tic kacel me gwoko Web ma oyabe, ma dano weng twero donyo iye.",
+        "mercury-about-project": "{ -brand-short-name } obedo layeny ma pire kene ma <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ki lukony</label> gwoko, ma oyube i kom kod ma ayaba pa <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ki <label data-l10n-name=\"community-creditsLink\">lukonye</label>. { -brand-short-name } pe tye i te Mozilla, dok Mozilla pe miyo cente onyo moko ne.",
         "desktop-action-open-temp-profile": "Yab ki lok ma pi kare manok",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ pe ngeyo kit me lok ki latic.",
-        "blockedByCORP": "ZXQ003ZXQ pi oyabo pot karatac eni pien nen calo yub me gwoko kuc pe rwate ki pot karatac ma okato ni.",
-        "networkProtocolError": "ZXQ003ZXQ okato ki peko me rwom me tic pa cim ma pe kitwero yubu ne."
+        "mercury-langpack-description": "Paket me leb pa Mercury",
+        "mercury-logo-copyright": "Cal me Mercury © Alex313031."
       }
     },
     "af": {
-      "status": "machine-draft",
-      "target": "af",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } is ontwikkel deur Alex313031 en <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, 'n <label data-l10n-name=\"community-creditsLink\">wêreldwye gemeenskap</label> wat saamwerk om die web oop, publiek en toeganklik vir almal te hou.",
+        "mercury-about-project": "{ -brand-short-name } is 'n onafhanklike blaaier wat deur <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 en bydraers</label> onderhou word, gebaseer op oopbronkode van <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> en sy <label data-l10n-name=\"community-creditsLink\">bydraers</label>. { -brand-short-name } is nie met Mozilla geaffilieer nie en word nie deur Mozilla geborg of onderskryf nie.",
         "desktop-action-open-temp-profile": "Maak oop met 'n tydelike profiel",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ weet nie hoe om met die bediener te kommunikeer nie.",
-        "blockedByCORP": "ZXQ003ZXQ het nie hierdie bladsy gelaai nie omdat dit lyk of die sekuriteitsopstelling nie ooreenstem met die vorige bladsy nie.",
-        "networkProtocolError": "ZXQ003ZXQ het 'n netwerkprotokoloortreding ervaar wat nie herstel kan word nie."
+        "mercury-langpack-description": "Mercury-taalpakket",
+        "mercury-logo-copyright": "Mercury-logo’s © Alex313031."
       }
     },
     "an": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ no sabe cómo comunicarse con el servidor.",
-        "blockedByCORP": "ZXQ003ZXQ no cargó esta página porque parece que la configuración de seguridad no coincide con la página anterior."
+        "mercury-about-project": "{ -brand-short-name } ye un navegador independent mantenito por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 y colaboradors</label>, basato en codigo ubierto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> y os suyos <label data-l10n-name=\"community-creditsLink\">colaboradors</label>. { -brand-short-name } no ye afiliau a Mozilla, ni ye patrocinau u avalau por Mozilla.",
+        "desktop-action-open-temp-profile": "Ubrir con un perfil temporal",
+        "mercury-langpack-description": "Paquet d'idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "ar": {
-      "status": "machine-draft",
-      "target": "ar",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "تم تطوير { -brand-short-name } بواسطة Alex313031 و<label data-l10n-name=\"community-mozillaLink\">Mozilla</label>، وهي <label data-l10n-name=\"community-creditsLink\">مجتمع عالمي</label> يعمل أفراده معًا لإبقاء الويب مفتوحًا وعامًا ومتاحًا للجميع.",
-        "desktop-action-open-temp-profile": "افتح باستخدام ملف تعريف مؤقت"
+        "mercury-about-project": "{ -brand-short-name } متصفح مستقل يتولى صيانته <label data-l10n-name=\"mercury-projectLink\">Alex313031 وgz83 والمساهمون</label>، ويعتمد على شيفرة مفتوحة المصدر من <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> و<label data-l10n-name=\"community-creditsLink\">المساهمين فيها</label>. لا يتبع { -brand-short-name } Mozilla، ولا ترعاه Mozilla أو تؤيده.",
+        "desktop-action-open-temp-profile": "افتح باستخدام ملف تعريف مؤقت",
+        "mercury-langpack-description": "حزمة لغة Mercury",
+        "mercury-logo-copyright": "شعارات Mercury © Alex313031."
       }
     },
     "ast": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
+        "mercury-about-project": "{ -brand-short-name } ye un navegador independiente que caltienen <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 y los collaboradores</label>, basáu nel códigu abiertu de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> y los sos <label data-l10n-name=\"community-creditsLink\">collaboradores</label>. { -brand-short-name } nun ta afiliáu a Mozilla nin ta patrocináu o avaláu por Mozilla.",
         "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ no sabe cómo comunicarse con el servidor.",
-        "blockedByCORP": "ZXQ003ZXQ no cargó esta página porque parece que la configuración de seguridad no coincide con la página anterior."
+        "mercury-langpack-description": "Paquete d'idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "az": {
-      "status": "machine-draft",
-      "target": "az",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } Alex313031 və <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, Vebi açıq, ictimai və hamı üçün əlçatan saxlamaq üçün birlikdə çalışan <label data-l10n-name=\"community-creditsLink\">qlobal icma</label> tərəfindən hazırlanıb.",
+        "mercury-about-project": "{ -brand-short-name }, <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> və onun <label data-l10n-name=\"community-creditsLink\">töhfə verənlərinin</label> açıq mənbə koduna əsaslanan, <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 və töhfə verənlər</label> tərəfindən dəstəklənən müstəqil brauzerdir. { -brand-short-name } Mozilla ilə əlaqəli deyil, Mozilla tərəfindən maliyyələşdirilmir və ya təsdiqlənmir.",
         "desktop-action-open-temp-profile": "Müvəqqəti profil ilə açın",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ serverlə necə əlaqə quracağını bilmir.",
-        "blockedByCORP": "ZXQ003ZXQ bu səhifəni yükləmədi, çünki təhlükəsizlik konfiqurasiyası əvvəlki səhifəyə uyğun gəlmir."
+        "mercury-langpack-description": "Mercury dil paketi",
+        "mercury-logo-copyright": "Mercury loqoları © Alex313031."
       }
     },
     "be": {
-      "status": "machine-draft",
-      "target": "be",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } распрацаваны Alex313031 і <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">глабальнай супольнасцю</label>, якая працуе разам, каб захаваць Інтэрнэт адкрытым, публічным і даступным для ўсіх.",
-        "desktop-action-open-temp-profile": "Адкрыць з дапамогай часовага профілю"
+        "mercury-about-project": "{ -brand-short-name } — незалежны браўзер, які падтрымліваюць <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 і ўдзельнікі праекта</label>, заснаваны на адкрытым зыходным кодзе <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> і яе <label data-l10n-name=\"community-creditsLink\">ўдзельнікаў</label>. { -brand-short-name } не звязаны з Mozilla, не спансуецца і не ўхваляецца Mozilla.",
+        "desktop-action-open-temp-profile": "Адкрыць з дапамогай часовага профілю",
+        "mercury-langpack-description": "Моўны пакет Mercury",
+        "mercury-logo-copyright": "Лагатыпы Mercury © Alex313031."
       }
     },
     "bg": {
-      "status": "machine-draft",
-      "target": "bg",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } е разработен от Alex313031 и <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">глобална общност</label>, която работи заедно, за да поддържа мрежата отворена, публична и достъпна за всички.",
+        "mercury-about-project": "{ -brand-short-name } е независим браузър, поддържан от <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 и сътрудници</label>, базиран на отворения код на <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> и нейните <label data-l10n-name=\"community-creditsLink\">сътрудници</label>. { -brand-short-name } не е свързан с Mozilla, не е спонсориран и не е одобрен от Mozilla.",
         "desktop-action-open-temp-profile": "Отворете с временен профил",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ не знае как да комуникира със сървъра.",
-        "blockedByCORP": "ZXQ003ZXQ не зареди тази страница, защото изглежда, че конфигурацията за сигурност не съответства на предишната страница."
+        "mercury-langpack-description": "Езиков пакет за Mercury",
+        "mercury-logo-copyright": "Логотипи на Mercury © Alex313031."
       }
     },
     "bn": {
-      "status": "machine-draft",
-      "target": "bn",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } Alex313031 এবং <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> দ্বারা বিকশিত হয়েছে, একটি <label data-l10n-name=\"community-creditsLink\">গ্লোবাল কমিউনিটি</label> ওয়েবকে উন্মুক্ত, সর্বজনীন এবং সবার জন্য অ্যাক্সেসযোগ্য রাখতে একসাথে কাজ করছে৷",
+        "mercury-about-project": "{ -brand-short-name } একটি স্বতন্ত্র ব্রাউজার, যা <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 এবং অবদানকারীরা</label> রক্ষণাবেক্ষণ করেন। এটি <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ও তার <label data-l10n-name=\"community-creditsLink\">অবদানকারীদের</label> উন্মুক্ত সোর্স কোডের ওপর ভিত্তি করে তৈরি। { -brand-short-name } Mozilla-এর সঙ্গে অধিভুক্ত নয় এবং Mozilla এটিকে পৃষ্ঠপোষকতা বা অনুমোদন দেয় না।",
         "desktop-action-open-temp-profile": "একটি অস্থায়ী প্রোফাইল দিয়ে খুলুন",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ সার্ভারের সাথে কিভাবে যোগাযোগ করতে হয় তা জানে না।",
-        "blockedByCORP": "ZXQ003ZXQ এই পৃষ্ঠাটি লোড করেনি কারণ দেখে মনে হচ্ছে নিরাপত্তা কনফিগারেশন আগের পৃষ্ঠার সাথে মেলে না৷"
+        "mercury-langpack-description": "Mercury ভাষা প্যাক",
+        "mercury-logo-copyright": "Mercury লোগো © Alex313031."
       }
     },
     "br": {
-      "status": "machine-draft",
-      "target": "br",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } a zo savet gant Alex313031 ha <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, ur <label data-l10n-name=\"community-creditsLink\">kumuniezh hollek</label> hag a labour a-gevret evit mirout ar Genrouedad digor, foran ha hegerz d'an holl.",
+        "mercury-about-project": "{ -brand-short-name } zo ur merdeer dizalc'h a zo trezalc'het gant <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 hag ar berzhidi</label>, diazezet war voneg digor <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> hag e <label data-l10n-name=\"community-creditsLink\">berzhidi</label>. N'eo ket { -brand-short-name } kevreet ouzh Mozilla, ha n'eo ket paeroniet nag aprouet gant Mozilla.",
         "desktop-action-open-temp-profile": "Digeriñ gant ur profil amzerel",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ne oar ket penaos mont e darempred gant an dafariad.",
-        "blockedByCORP": "ZXQ003ZXQ n'eo ket bet karget ar bajenn-mañ rak war a seblant ne glot ket ar c'hefluniadur diogelroez gant ar bajenn a-raok."
+        "mercury-langpack-description": "Pakad yezh Mercury",
+        "mercury-logo-copyright": "Sielloù Mercury © Alex313031."
       }
     },
     "bs": {
-      "status": "machine-draft",
-      "target": "bs",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } su razvili Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">globalna zajednica</label> koja radi zajedno kako bi Internet bio otvoren, javan i dostupan svima.",
+        "mercury-about-project": "{ -brand-short-name } je nezavisni preglednik koji održavaju <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 i saradnici</label>, zasnovan na otvorenom izvornom kodu <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> i njenih <label data-l10n-name=\"community-creditsLink\">saradnika</label>. { -brand-short-name } nije povezan s Mozillom, niti ga Mozilla sponzoriše ili odobrava.",
         "desktop-action-open-temp-profile": "Otvorite s privremenim profilom",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ne zna kako da komunicira sa serverom."
+        "mercury-langpack-description": "Jezički paket za Mercury",
+        "mercury-logo-copyright": "Logotipi Mercury © Alex313031."
       }
     },
     "ca": {
-      "status": "machine-draft",
-      "target": "ca",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } està desenvolupat per Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunitat global</label> que treballa conjuntament per mantenir el web obert, públic i accessible per a tothom.",
-        "desktop-action-open-temp-profile": "Obre amb un perfil temporal"
+        "mercury-about-project": "{ -brand-short-name } és un navegador independent mantingut per <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 i col·laboradors</label>, basat en el codi obert de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> i els seus <label data-l10n-name=\"community-creditsLink\">col·laboradors</label>. { -brand-short-name } no està afiliat a Mozilla, ni patrocinat o avalat per Mozilla.",
+        "desktop-action-open-temp-profile": "Obre amb un perfil temporal",
+        "mercury-langpack-description": "Paquet de llengua del Mercury",
+        "mercury-logo-copyright": "Logotips del Mercury © Alex313031."
       }
     },
     "ca-valencia": {
-      "status": "machine-draft",
-      "target": "ca",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } està desenvolupat per Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunitat global</label> que treballa conjuntament per mantenir el web obert, públic i accessible per a tothom.",
+        "mercury-about-project": "{ -brand-short-name } és un navegador independent mantingut per <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 i col·laboradors</label>, basat en el codi obert de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> i els seus <label data-l10n-name=\"community-creditsLink\">col·laboradors</label>. { -brand-short-name } no està afiliat a Mozilla, ni patrocinat o avalat per Mozilla.",
         "desktop-action-open-temp-profile": "Obre amb un perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ no sap com comunicar-se amb el servidor.",
-        "blockedByCORP": "ZXQ003ZXQ no ha carregat aquesta pàgina perquè sembla que la configuració de seguretat no coincideix amb la pàgina anterior."
+        "mercury-langpack-description": "Paquet de llengua del Mercury",
+        "mercury-logo-copyright": "Logotips del Mercury © Alex313031."
       }
     },
     "cak": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ no sabe cómo comunicarse con el servidor.",
-        "blockedByCORP": "ZXQ003ZXQ no cargó esta página porque parece que la configuración de seguridad no coincide con la página anterior."
+        "mercury-about-project": "{ -brand-short-name } jun yonil okik'amaya'l chajin kuma <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 chuqa' to'onela'</label>, nuk'ün rik'in ri ruxe'el b'itz'ib' jaqäl richin <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> chuqa' ri <label data-l10n-name=\"community-creditsLink\">ruto'onela'</label>. { -brand-short-name } man ximon ta rik'in Mozilla. Mozilla man nuto' ta rik'in pwäq chuqa' man nujikib'a' ta.",
+        "desktop-action-open-temp-profile": "Tijaq rik'in jun perfil richin jun ti q'ij",
+        "mercury-langpack-description": "Molch'ab'äl richin Mercury",
+        "mercury-logo-copyright": "Kiwachib'al Mercury © Alex313031."
       }
     },
     "cs": {
-      "status": "machine-draft",
-      "target": "cs",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name.gender ->\n    [masculine] { -brand-short-name } byl vytvořen vývojářem Alex313031 a organizací <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>. Jsme <label data-l10n-name=\"community-creditsLink\">celosvětová komunita</label> snažící se o zachování veřejně dostupného, otevřeného a všem přístupného webu.\n    [feminine] { -brand-short-name } byla vytvořena vývojářem Alex313031 a organizací <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>. Jsme <label data-l10n-name=\"community-creditsLink\">celosvětová komunita</label> snažící se o zachování veřejně dostupného, otevřeného a všem přístupného webu.\n    [neuter] { -brand-short-name } bylo vytvořeno vývojářem Alex313031 a organizací <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>. Jsme <label data-l10n-name=\"community-creditsLink\">celosvětová komunita</label> snažící se o zachování veřejně dostupného, otevřeného a všem přístupného webu.\n   *[other] Aplikace { -brand-short-name } byla vytvořena vývojářem Alex313031 a organizací <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>. Jsme <label data-l10n-name=\"community-creditsLink\">celosvětová komunita</label> snažící se o zachování veřejně dostupného, otevřeného a všem přístupného webu.\n}",
-        "desktop-action-open-temp-profile": "Otevřít pomocí dočasného profilu"
+        "mercury-about-project": "{ -brand-short-name } je nezávislý prohlížeč spravovaný <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 a přispěvateli</label>, založený na otevřeném zdrojovém kódu <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> a jejích <label data-l10n-name=\"community-creditsLink\">přispěvatelů</label>. { -brand-short-name } není spojen s Mozillou ani není Mozillou sponzorován či schválen.",
+        "desktop-action-open-temp-profile": "Otevřít pomocí dočasného profilu",
+        "mercury-langpack-description": "Jazykový balíček pro Mercury",
+        "mercury-logo-copyright": "Loga Mercury © Alex313031."
       }
     },
     "cy": {
-      "status": "machine-draft",
-      "target": "cy",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "Datblygir ZXQ000ZXQ gan Alex313031 a ZXQ001ZXQ, sef ZXQ002ZXQ sy'n gweithio gyda'i gilydd i gadw'r We yn agored, yn gyhoeddus ac yn hygyrch i bawb.",
-        "desktop-action-open-temp-profile": "Agor gyda phroffil dros dro"
+        "mercury-about-project": "Mae { -brand-short-name } yn borwr annibynnol sy'n cael ei gynnal gan <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 a chyfranwyr</label>, yn seiliedig ar god ffynhonnell agored <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> a'i <label data-l10n-name=\"community-creditsLink\">chyfranwyr</label>. Nid yw { -brand-short-name } yn gysylltiedig â Mozilla nac yn cael ei noddi neu ei gymeradwyo gan Mozilla.",
+        "desktop-action-open-temp-profile": "Agor gyda phroffil dros dro",
+        "mercury-langpack-description": "Pecyn iaith Mercury",
+        "mercury-logo-copyright": "Logos Mercury © Alex313031."
       }
     },
     "da": {
-      "status": "machine-draft",
-      "target": "da",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } er udviklet af Alex313031 og <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, et <label data-l10n-name=\"community-creditsLink\">globalt fællesskab</label>, der arbejder sammen om at holde nettet åbent, offentligt og tilgængeligt for alle.",
-        "desktop-action-open-temp-profile": "Åbn med en midlertidig profil"
+        "mercury-about-project": "{ -brand-short-name } er en uafhængig browser, der vedligeholdes af <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 og bidragydere</label>, og som er baseret på åben kildekode fra <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> og organisationens <label data-l10n-name=\"community-creditsLink\">bidragydere</label>. { -brand-short-name } er ikke tilknyttet, sponsoreret eller godkendt af Mozilla.",
+        "desktop-action-open-temp-profile": "Åbn med en midlertidig profil",
+        "mercury-langpack-description": "Sprogpakke til Mercury",
+        "mercury-logo-copyright": "Mercury-logoer © Alex313031."
       }
     },
     "de": {
-      "status": "machine-draft",
-      "target": "de",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } wurde von Alex313031 und <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> entwickelt, einer <label data-l10n-name=\"community-creditsLink\">globalen Community</label>, die zusammenarbeitet, um das Web offen, öffentlich und für jedermann zugänglich zu halten.",
-        "desktop-action-open-temp-profile": "Mit einem temporären Profil öffnen"
+        "mercury-about-project": "{ -brand-short-name } ist ein unabhängiger Browser, der von <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 und Mitwirkenden</label> gepflegt wird und auf quelloffenem Code von <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> und dessen <label data-l10n-name=\"community-creditsLink\">Mitwirkenden</label> basiert. { -brand-short-name } ist nicht mit Mozilla verbunden und wird von Mozilla weder gesponsert noch empfohlen.",
+        "desktop-action-open-temp-profile": "Mit einem temporären Profil öffnen",
+        "mercury-langpack-description": "Mercury-Sprachpaket",
+        "mercury-logo-copyright": "Mercury-Logos © Alex313031."
       }
     },
     "dsb": {
-      "status": "machine-draft",
-      "target": "de",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } wurde von Alex313031 und <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> entwickelt, einer <label data-l10n-name=\"community-creditsLink\">globalen Community</label>, die zusammenarbeitet, um das Web offen, öffentlich und für jedermann zugänglich zu halten.",
-        "desktop-action-open-temp-profile": "Mit einem temporären Profil öffnen"
+        "mercury-about-project": "{ -brand-short-name } jo njewótwisny wobglědowak, kótaryž <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 a sobustatkujuce</label> wótwarduju, a bazěrujo na wótwórjonem žrědłowem koźe <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> a jogo <label data-l10n-name=\"community-creditsLink\">sobustatkujucych</label>. { -brand-short-name } njejo z Mozilla zwězany a Mozilla jen njesponsoruje ani njedopóruča.",
+        "desktop-action-open-temp-profile": "Z nachylnym profilom wócyniś",
+        "mercury-langpack-description": "Rěcny pakśik za Mercury",
+        "mercury-logo-copyright": "Loga Mercury © Alex313031."
       }
     },
     "el": {
-      "status": "machine-draft",
-      "target": "el",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "Το { -brand-short-name } αναπτύχθηκε από τους Alex313031 και <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, μια <label data-l10n-name=\"community-creditsLink\">παγκόσμια κοινότητα</label> που συνεργάζεται για να διατηρεί τον Ιστό ανοιχτό, δημόσιο και προσβάσιμο σε όλους.",
-        "desktop-action-open-temp-profile": "Ανοίξτε με ένα προσωρινό προφίλ"
+        "mercury-about-project": "Το { -brand-short-name } είναι ένα ανεξάρτητο πρόγραμμα περιήγησης που συντηρείται από τους <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 και συνεισφέροντες</label>, βασισμένο σε ανοικτό κώδικα της <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> και των <label data-l10n-name=\"community-creditsLink\">συνεισφερόντων της</label>. Το { -brand-short-name } δεν συνδέεται με τη Mozilla, ούτε χρηματοδοτείται ή εγκρίνεται από τη Mozilla.",
+        "desktop-action-open-temp-profile": "Ανοίξτε με ένα προσωρινό προφίλ",
+        "mercury-langpack-description": "Πακέτο γλώσσας Mercury",
+        "mercury-logo-copyright": "Λογότυπα Mercury © Alex313031."
       }
     },
     "en-CA": {
-      "status": "machine-draft",
-      "target": "en",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } is developed by Alex313031 and <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, a <label data-l10n-name=\"community-creditsLink\">global community</label> working together to keep the Web open, public and accessible to everyone.",
-        "desktop-action-open-temp-profile": "Open with a temporary profile"
+        "mercury-about-project": "{ -brand-short-name } is an independent browser maintained by <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 and contributors</label>, based on open-source code from <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> and its <label data-l10n-name=\"community-creditsLink\">contributors</label>. { -brand-short-name } is not affiliated with, sponsored or endorsed by Mozilla.",
+        "desktop-action-open-temp-profile": "Open with a temporary profile",
+        "mercury-langpack-description": "Mercury language pack",
+        "mercury-logo-copyright": "Mercury logos © Alex313031."
       }
     },
     "en-GB": {
-      "status": "machine-draft",
-      "target": "en",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } is developed by Alex313031 and <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, a <label data-l10n-name=\"community-creditsLink\">global community</label> working together to keep the Web open, public and accessible to everyone.",
-        "desktop-action-open-temp-profile": "Open with a temporary profile"
+        "mercury-about-project": "{ -brand-short-name } is an independent browser maintained by <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 and contributors</label>, based on open-source code from <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> and its <label data-l10n-name=\"community-creditsLink\">contributors</label>. { -brand-short-name } is not affiliated with, sponsored or endorsed by Mozilla.",
+        "desktop-action-open-temp-profile": "Open with a temporary profile",
+        "mercury-langpack-description": "Mercury language pack",
+        "mercury-logo-copyright": "Mercury logos © Alex313031."
       }
     },
     "eo": {
-      "status": "machine-draft",
-      "target": "eo",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } estas evoluigita de Alex313031 kaj <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">tutmonda komunumo</label> kunlaboranta por konservi la Reton malfermita, publika kaj alirebla por ĉiuj.",
-        "desktop-action-open-temp-profile": "Malfermu kun provizora profilo"
+        "mercury-about-project": "{ -brand-short-name } estas sendependa retumilo prizorgata de <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 kaj kontribuantoj</label>, bazita sur malfermitkoda programaro de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> kaj ĝiaj <label data-l10n-name=\"community-creditsLink\">kontribuantoj</label>. { -brand-short-name } ne estas ligita al Mozilla, nek sponsorata aŭ aprobita de Mozilla.",
+        "desktop-action-open-temp-profile": "Malfermu kun provizora profilo",
+        "mercury-langpack-description": "Lingvopako por Mercury",
+        "mercury-logo-copyright": "Emblemoj de Mercury © Alex313031."
       }
     },
     "es-AR": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal"
+        "mercury-about-project": "{ -brand-short-name } es un navegador independiente mantenido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 y colaboradores</label>, basado en el código abierto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> y sus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } no está afiliado a Mozilla ni está patrocinado o respaldado por Mozilla.",
+        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
+        "mercury-langpack-description": "Paquete de idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "es-CL": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal"
+        "mercury-about-project": "{ -brand-short-name } es un navegador independiente mantenido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 y colaboradores</label>, basado en el código abierto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> y sus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } no está afiliado a Mozilla ni está patrocinado o respaldado por Mozilla.",
+        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
+        "mercury-langpack-description": "Paquete de idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "es-ES": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal"
+        "mercury-about-project": "{ -brand-short-name } es un navegador independiente mantenido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 y colaboradores</label>, basado en el código abierto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> y sus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } no está afiliado a Mozilla ni está patrocinado o respaldado por Mozilla.",
+        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
+        "mercury-langpack-description": "Paquete de idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "es-MX": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal"
+        "mercury-about-project": "{ -brand-short-name } es un navegador independiente mantenido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 y colaboradores</label>, basado en el código abierto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> y sus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } no está afiliado a Mozilla ni está patrocinado o respaldado por Mozilla.",
+        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
+        "mercury-langpack-description": "Paquete de idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "et": {
-      "status": "machine-draft",
-      "target": "et",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } on välja töötanud Alex313031 ja <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">ülemaailmne kogukond</label>, kes töötavad koos, et hoida veebi avatuna, avalikuna ja kõigile juurdepääsetavana.",
+        "mercury-about-project": "{ -brand-short-name } on sõltumatu veebilehitseja, mida haldavad <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ja kaasautorid</label> ning mis põhineb <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ja selle <label data-l10n-name=\"community-creditsLink\">kaasautorite</label> avatud lähtekoodil. { -brand-short-name } ei ole Mozillaga seotud ning Mozilla ei sponsoreeri ega toeta seda ametlikult.",
         "desktop-action-open-temp-profile": "Avage ajutise profiiliga",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ei tea, kuidas serveriga suhelda.",
-        "blockedByCORP": "ZXQ003ZXQ ei laadinud seda lehte, kuna tundub, et turbekonfiguratsioon ei ühti eelmisele lehele."
+        "mercury-langpack-description": "Mercury keelepakett",
+        "mercury-logo-copyright": "Mercury logod © Alex313031."
       }
     },
     "eu": {
-      "status": "machine-draft",
-      "target": "eu",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } Alex313031k eta <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>k garatzen dute, elkarrekin lan egiten duten <label data-l10n-name=\"community-creditsLink\">komunitate globala</label> Weba irekia, publikoa eta guztientzako eskuragarria mantentzeko.",
-        "desktop-action-open-temp-profile": "Ireki aldi baterako profil batekin"
+        "mercury-about-project": "{ -brand-short-name } <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 eta laguntzaileek</label> mantentzen duten nabigatzaile independentea da, <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>ren eta haren <label data-l10n-name=\"community-creditsLink\">laguntzaileen</label> iturburu-kode irekian oinarritua. { -brand-short-name } ez dago Mozillari afiliatuta, eta Mozillak ez du babesten edo onesten.",
+        "desktop-action-open-temp-profile": "Ireki aldi baterako profil batekin",
+        "mercury-langpack-description": "Mercury hizkuntza-paketea",
+        "mercury-logo-copyright": "Mercury logotipoak © Alex313031."
       }
     },
     "fa": {
-      "status": "machine-draft",
-      "target": "fa",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } توسط Alex313031 و <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>، یک <label data-l10n-name=\"community-creditsLink\">جامعه جهانی</label> که با یکدیگر همکاری می‌کنند تا وب را باز، عمومی و برای همه در دسترس نگه دارند، توسعه داده شده است.",
-        "desktop-action-open-temp-profile": "با نمایه موقت باز کنید"
+        "mercury-about-project": "{ -brand-short-name } مرورگری مستقل است که <label data-l10n-name=\"mercury-projectLink\">Alex313031، gz83 و مشارکت‌کنندگان</label> آن را نگهداری می‌کنند و بر پایهٔ کد متن‌باز <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> و <label data-l10n-name=\"community-creditsLink\">مشارکت‌کنندگان آن</label> ساخته شده است. { -brand-short-name } به Mozilla وابسته نیست و Mozilla حامی مالی یا تأییدکنندهٔ آن نیست.",
+        "desktop-action-open-temp-profile": "با نمایه موقت باز کنید",
+        "mercury-langpack-description": "بستهٔ زبان Mercury",
+        "mercury-logo-copyright": "نشان‌واره‌های Mercury © Alex313031."
       }
     },
     "ff": {
-      "status": "machine-draft",
-      "target": "ff",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "ZXQ000ZXQ ko Alex313031 e ZXQ001ZXQ peewni ɗum, ko ZXQ002ZXQ gollondirɗo ngam udditde Web, renndoyankeewo, keɓtinaaɗo e kala neɗɗo.",
+        "mercury-about-project": "{ -brand-short-name } ko wanngorde hoore mum nde <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e wallitooɓe</label> toppitii, nde tugnii e dokkol udditiiɗo <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e <label data-l10n-name=\"community-creditsLink\">wallitooɓe mum</label>. { -brand-short-name } jeyaa e Mozilla, Mozilla hokkataa nde jawdi tee jaɓataa nde e innde mum.",
         "desktop-action-open-temp-profile": "Uddit e nate wakkati",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ anndaa no jokkondirta e serveer oo.",
-        "blockedByCORP": "ZXQ003ZXQ loowaani ngoo hello sabu ina wayi no kuutorgal kisal ngal yahdaani e hello ɓennungo ngoo."
+        "mercury-langpack-description": "Pakkannde ɗemngal Mercury",
+        "mercury-logo-copyright": "Maantore Mercury © Alex313031."
       }
     },
     "fi": {
-      "status": "machine-draft",
-      "target": "fi",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name(case: \"genitive\") } ovat kehittäneet Alex313031 ja <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">kansainvälinen yhteisö</label>, joka pyrkii kehittämään avointa, julkista ja kaikkien käytettävissä olevaa internetiä.",
-        "desktop-action-open-temp-profile": "Avaa väliaikaisella profiililla"
+        "mercury-about-project": "{ -brand-short-name } on itsenäinen selain, jota ylläpitävät <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ja muut osallistujat</label>. Se perustuu <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>n ja sen <label data-l10n-name=\"community-creditsLink\">avustajien</label> avoimeen lähdekoodiin. { -brand-short-name } ei ole sidoksissa Mozillaan, eikä Mozilla sponsoroi tai suosittele sitä.",
+        "desktop-action-open-temp-profile": "Avaa väliaikaisella profiililla",
+        "mercury-langpack-description": "Mercuryn kielipaketti",
+        "mercury-logo-copyright": "Mercuryn logot © Alex313031."
       }
     },
     "fr": {
-      "status": "machine-draft",
-      "target": "fr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } est développé par Alex313031 et <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, une <label data-l10n-name=\"community-creditsLink\">communauté mondiale</label> travaillant ensemble pour maintenir le Web ouvert, public et accessible à tous.",
-        "desktop-action-open-temp-profile": "Ouvrir avec un profil temporaire"
+        "mercury-about-project": "{ -brand-short-name } est un navigateur indépendant maintenu par <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 et des contributeurs</label>, basé sur le code source ouvert de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> et de ses <label data-l10n-name=\"community-creditsLink\">contributeurs</label>. { -brand-short-name } n’est ni affilié à Mozilla, ni parrainé ou approuvé par Mozilla.",
+        "desktop-action-open-temp-profile": "Ouvrir avec un profil temporaire",
+        "mercury-langpack-description": "Paquet linguistique de Mercury",
+        "mercury-logo-copyright": "Logos de Mercury © Alex313031."
       }
     },
     "fur": {
-      "status": "machine-draft",
-      "target": "fur",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "ZXQ000ZXQ al è svilupât di Alex313031 e ZXQ001ZXQ, un ZXQ002ZXQ che al lavore insiemi par mantignî il Web viert, public e acessibil a ducj.",
+        "mercury-about-project": "{ -brand-short-name } al è un navigadôr indipendent mantignût di <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e colaboradôrs</label>, basât sul codiç sorzint vierte di <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e dai siei <label data-l10n-name=\"community-creditsLink\">colaboradôrs</label>. { -brand-short-name } nol è afiliât a Mozilla e nol è sponsorizât ni aprovât di Mozilla.",
         "desktop-action-open-temp-profile": "Viert cuntun profîl provisori",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ nol sa come comunicâ cul servidôr."
+        "mercury-langpack-description": "Pachet de lenghe di Mercury",
+        "mercury-logo-copyright": "Logos di Mercury © Alex313031."
       }
     },
     "fy-NL": {
-      "status": "machine-draft",
-      "target": "fy",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } is ûntwikkele troch Alex313031 en <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, in <label data-l10n-name=\"community-creditsLink\">wrâldwide mienskip</label> dy't gearwurket om it web iepen, iepenbier en tagonklik te hâlden foar elkenien.",
-        "desktop-action-open-temp-profile": "Iepenje mei in tydlik profyl"
+        "mercury-about-project": "{ -brand-short-name } is in ûnôfhinklike browser dy't ûnderholden wurdt troch <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 en meiwurkers</label>, basearre op iepen boarnekoade fan <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> en har <label data-l10n-name=\"community-creditsLink\">meiwurkers</label>. { -brand-short-name } is net ferbûn mei Mozilla en wurdt net troch Mozilla sponsore of oanret.",
+        "desktop-action-open-temp-profile": "Iepenje mei in tydlik profyl",
+        "mercury-langpack-description": "Mercury-taalpakket",
+        "mercury-logo-copyright": "Mercury-logo’s © Alex313031."
       }
     },
     "ga-IE": {
-      "status": "machine-draft",
-      "target": "ga",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "Tá { -brand-short-name } forbartha ag Alex313031 agus <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">pobal domhanda</label> ag obair le chéile chun an Gréasán a choinneáil oscailte, poiblí agus inrochtana do chách.",
+        "mercury-about-project": "Is brabhsálaí neamhspleách é { -brand-short-name } atá á chothabháil ag <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 agus rannpháirtithe</label>, bunaithe ar chód foinse oscailte ó <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> agus óna <label data-l10n-name=\"community-creditsLink\">rannpháirtithe</label>. Níl { -brand-short-name } cleamhnaithe le Mozilla, ná urraithe nó formhuinithe ag Mozilla.",
         "desktop-action-open-temp-profile": "Oscail le próifíl shealadach",
-        "clientSocketMisconfiguration": "Níl a fhios ag ZXQ003ZXQ conas cumarsáid a dhéanamh leis an bhfreastalaí.",
-        "blockedByCORP": "Níor lódáil ZXQ003ZXQ an leathanach seo toisc go bhfuil an chuma ar an scéal nach meaitseálann an chumraíocht slándála an leathanach roimhe seo.",
-        "networkProtocolError": "Tá sárú prótacail líonra tar éis teacht ar ZXQ003ZXQ nach féidir a dheisiú."
+        "mercury-langpack-description": "Pacáiste teanga Mercury",
+        "mercury-logo-copyright": "Lógónna Mercury © Alex313031."
       }
     },
     "gd": {
-      "status": "machine-draft",
-      "target": "gd",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "Tha ZXQ000ZXQ air a leasachadh le Alex313031 agus ZXQ001ZXQ, ZXQ002ZXQ ag obair còmhla gus an lìon a chumail fosgailte, poblach agus ruigsinneach don h-uile duine.",
+        "mercury-about-project": "’S e brabhsair neo-eisimeileach a th’ ann am { -brand-short-name } a tha <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 is com-pàirtichean</label> a’ cumail suas, stèidhichte air còd tùsail fosgailte o <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> is a <label data-l10n-name=\"community-creditsLink\">chom-pàirtichean</label>. Chan eil { -brand-short-name } ceangailte ri Mozilla, agus chan eil Mozilla ga urrasachadh no ga aontachadh.",
         "desktop-action-open-temp-profile": "Fosgail le pròifil sealach",
-        "clientSocketMisconfiguration": "Chan eil fios aig ZXQ003ZXQ mar a nì thu conaltradh ris an fhrithealaiche.",
-        "blockedByCORP": "Cha do luchdaich ZXQ003ZXQ an duilleag seo a chionn 's gu bheil coltas nach eil an rèiteachadh tèarainteachd a' freagairt ris an duilleag roimhe."
+        "mercury-langpack-description": "Paca cànain Mercury",
+        "mercury-logo-copyright": "Suaicheantasan Mercury © Alex313031."
       }
     },
     "gl": {
-      "status": "machine-draft",
-      "target": "gl",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } está desenvolvido por Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, unha <label data-l10n-name=\"community-creditsLink\">comunidade global</label> que traballa en conxunto para manter a Web aberta, pública e accesible para todos.",
+        "mercury-about-project": "{ -brand-short-name } é un navegador independente mantido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e colaboradores</label>, baseado no código aberto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e dos seus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } non está afiliado a Mozilla, nin está patrocinado ou avalado por Mozilla.",
         "desktop-action-open-temp-profile": "Abrir cun perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ non sabe como comunicarse co servidor."
+        "mercury-langpack-description": "Paquete de idioma de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "gn": {
-      "status": "machine-draft",
-      "target": "gn",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } omoheñói Alex313031 ha <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, peteĩ <label data-l10n-name=\"community-creditsLink\">komunida mundial</label> omba’apóva oñondivepa Web ojepe’a, opavave ha ojeike hag̃ua opavavetépe.",
-        "desktop-action-open-temp-profile": "Ojepe’a peteĩ perfil sapy’agua reheve"
+        "mercury-about-project": "{ -brand-short-name } ha’e kundahára ijeheguíva oñangarekóva hese <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ha pytyvõhára</label>, oñemopyendáva <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ha i<label data-l10n-name=\"community-creditsLink\">pytyvõhára</label> ayvu ijurujávare. { -brand-short-name } ndaha’éi Mozilla rehegua, ha Mozilla nome’ẽi chupe viru ñepytyvõ ni iñemoneĩ.",
+        "desktop-action-open-temp-profile": "Ojepe’a peteĩ perfil sapy’agua reheve",
+        "mercury-langpack-description": "Mercury ñe'ẽ ryru",
+        "mercury-logo-copyright": "Mercury ra'anga © Alex313031."
       }
     },
     "gu-IN": {
-      "status": "machine-draft",
-      "target": "gu",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } એ Alex313031 અને <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> દ્વારા વિકસાવવામાં આવ્યું છે, જે એક <label data-l10n-name=\"community-creditsLink\">વૈશ્વિક સમુદાય</label> વેબને ખુલ્લું, સાર્વજનિક અને દરેક માટે સુલભ રાખવા માટે સાથે મળીને કામ કરે છે.",
+        "mercury-about-project": "{ -brand-short-name } એક સ્વતંત્ર બ્રાઉઝર છે, જેની જાળવણી <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 અને યોગદાનકર્તાઓ</label> કરે છે. તે <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> અને તેના <label data-l10n-name=\"community-creditsLink\">યોગદાનકર્તાઓના</label> ઓપન સોર્સ કોડ પર આધારિત છે. { -brand-short-name } Mozilla સાથે સંકળાયેલું નથી અને Mozilla તેને પ્રાયોજિત કે સમર્થિત કરતું નથી.",
         "desktop-action-open-temp-profile": "અસ્થાયી પ્રોફાઇલ સાથે ખોલો",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ સર્વર સાથે કેવી રીતે વાતચીત કરવી તે જાણતું નથી.",
-        "blockedByCORP": "ZXQ003ZXQ એ આ પૃષ્ઠ લોડ કર્યું નથી કારણ કે એવું લાગે છે કે સુરક્ષા ગોઠવણી પાછલા પૃષ્ઠ સાથે મેળ ખાતી નથી."
+        "mercury-langpack-description": "Mercury ભાષા પેક",
+        "mercury-logo-copyright": "Mercury લોગો © Alex313031."
       }
     },
     "he": {
-      "status": "machine-draft",
-      "target": "he",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } פותחה על ידי Alex313031 ו<label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">קהילה גלובלית</label> הפועלת יחד כדי לשמור על האינטרנט פתוח, ציבורי ונגיש לכולם.",
-        "desktop-action-open-temp-profile": "פתח עם פרופיל זמני"
+        "mercury-about-project": "{ -brand-short-name } הוא דפדפן עצמאי המתוחזק על ידי <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ותורמים</label>, המבוסס על קוד פתוח של <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ושל <label data-l10n-name=\"community-creditsLink\">התורמים שלה</label>. { -brand-short-name } אינו קשור ל־Mozilla, אינו ממומן על ידה ואינו זוכה לחסותה או לאישורה.",
+        "desktop-action-open-temp-profile": "פתח עם פרופיל זמני",
+        "mercury-langpack-description": "חבילת שפה של Mercury",
+        "mercury-logo-copyright": "סמלילי Mercury © Alex313031."
       }
     },
     "hi-IN": {
-      "status": "machine-draft",
-      "target": "hi",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } को Alex313031 और <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> द्वारा विकसित किया गया है, जो एक <label data-l10n-name=\"community-creditsLink\">वैश्विक समुदाय</label> है जो वेब को खुला, सार्वजनिक और सभी के लिए सुलभ रखने के लिए मिलकर काम कर रहा है।",
+        "mercury-about-project": "{ -brand-short-name } एक स्वतंत्र ब्राउज़र है, जिसका रखरखाव <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 और योगदानकर्ता</label> करते हैं। यह <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> और उसके <label data-l10n-name=\"community-creditsLink\">योगदानकर्ताओं</label> के खुले स्रोत कोड पर आधारित है। { -brand-short-name } Mozilla से संबद्ध नहीं है और Mozilla इसे प्रायोजित या अनुमोदित नहीं करता है।",
         "desktop-action-open-temp-profile": "एक अस्थायी प्रोफ़ाइल के साथ खोलें",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ सर्वर से संचार करना नहीं जानता।",
-        "blockedByCORP": "ZXQ003ZXQ ने इस पृष्ठ को लोड नहीं किया क्योंकि ऐसा लगता है कि सुरक्षा कॉन्फ़िगरेशन पिछले पृष्ठ से मेल नहीं खाता है।"
+        "mercury-langpack-description": "Mercury भाषा पैक",
+        "mercury-logo-copyright": "Mercury लोगो © Alex313031."
       }
     },
     "hr": {
-      "status": "machine-draft",
-      "target": "hr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } razvili su Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">globalna zajednica</label> koja zajedno radi na održavanju weba otvorenim, javnim i dostupnim svima.",
-        "desktop-action-open-temp-profile": "Otvorite s privremenim profilom"
+        "mercury-about-project": "{ -brand-short-name } je neovisan preglednik koji održavaju <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 i suradnici</label>, temeljen na otvorenom izvornom kodu <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> i njezinih <label data-l10n-name=\"community-creditsLink\">suradnika</label>. { -brand-short-name } nije povezan s Mozillom niti ga Mozilla sponzorira ili odobrava.",
+        "desktop-action-open-temp-profile": "Otvorite s privremenim profilom",
+        "mercury-langpack-description": "Jezični paket za Mercury",
+        "mercury-logo-copyright": "Logotipi Mercury © Alex313031."
       }
     },
     "hsb": {
-      "status": "machine-draft",
-      "target": "de",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } wurde von Alex313031 und <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> entwickelt, einer <label data-l10n-name=\"community-creditsLink\">globalen Community</label>, die zusammenarbeitet, um das Web offen, öffentlich und für jedermann zugänglich zu halten.",
-        "desktop-action-open-temp-profile": "Mit einem temporären Profil öffnen"
+        "mercury-about-project": "{ -brand-short-name } je njewotwisny wobhladowak, kotryž <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 a sobuskutkowarjo</label> wothladuja, a bazuje na wotewrjenym žórłowym kodźe <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> a jeje <label data-l10n-name=\"community-creditsLink\">sobuskutkowarjow</label>. { -brand-short-name } njeje z Mozilla zwjazany a Mozilla jón njesponsoruje ani njedoporuča.",
+        "desktop-action-open-temp-profile": "Z nachwilnym profilom wočinić",
+        "mercury-langpack-description": "Rěčny pakćik za Mercury",
+        "mercury-logo-copyright": "Loga Mercury © Alex313031."
       }
     },
     "hu": {
-      "status": "machine-draft",
-      "target": "hu",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "A { -brand-short-name } az Alex313031 és a <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> fejlesztette ki, egy <label data-l10n-name=\"community-creditsLink\">globális közösség</label>, amely együttműködik annak érdekében, hogy az internet mindenki számára nyitott, nyilvános és elérhető legyen.",
-        "desktop-action-open-temp-profile": "Nyissa meg ideiglenes profillal"
+        "mercury-about-project": "A { -brand-short-name } egy független böngésző, amelyet <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 és a közreműködők</label> tartanak karban, a <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> és <label data-l10n-name=\"community-creditsLink\">közreműködői</label> nyílt forráskódjára építve. A { -brand-short-name } nem áll kapcsolatban a Mozillával, és a Mozilla nem támogatja anyagilag, illetve nem hagyja jóvá.",
+        "desktop-action-open-temp-profile": "Nyissa meg ideiglenes profillal",
+        "mercury-langpack-description": "Mercury nyelvi csomag",
+        "mercury-logo-copyright": "Mercury-logók © Alex313031."
       }
     },
     "hy-AM": {
-      "status": "machine-draft",
-      "target": "hy",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name }-ը մշակվել է Alex313031 և <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> կողմից՝ <label data-l10n-name=\"community-creditsLink\">համաշխարհային համայնք</label>, որը համատեղ աշխատում է համացանցը բաց, հանրային և հասանելի բոլորի համար պահելու համար:",
+        "mercury-about-project": "{ -brand-short-name }-ը անկախ զննարկիչ է, որը սպասարկում են <label data-l10n-name=\"mercury-projectLink\">Alex313031-ը, gz83-ը և ներդրողները</label>։ Այն հիմնված է <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>-ի և նրա <label data-l10n-name=\"community-creditsLink\">ներդրողների</label> բաց սկզբնաղբյուրի վրա։ { -brand-short-name }-ը կապված չէ Mozilla-ի հետ, չի հովանավորվում և հավանության չի արժանացել Mozilla-ի կողմից։",
         "desktop-action-open-temp-profile": "Բացեք ժամանակավոր պրոֆիլով",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ-ն չգիտի, թե ինչպես շփվել սերվերի հետ:",
-        "blockedByCORP": "ZXQ003ZXQ-ը չի բեռնել այս էջը, քանի որ թվում է, թե անվտանգության կազմաձևը չի համընկնում նախորդ էջին:"
+        "mercury-langpack-description": "Mercury-ի լեզվային փաթեթ",
+        "mercury-logo-copyright": "Mercury-ի պատկերանշանները © Alex313031."
       }
     },
     "ia": {
-      "status": "machine-draft",
-      "target": "it",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } è sviluppato da Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunità globale</label> che lavora insieme per mantenere il Web aperto, pubblico e accessibile a tutti.",
-        "desktop-action-open-temp-profile": "Apri con un profilo temporaneo"
+        "mercury-about-project": "{ -brand-short-name } es un navigator independente mantenite per <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e contributores</label>, basate sur codice aperte de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e su <label data-l10n-name=\"community-creditsLink\">contributores</label>. { -brand-short-name } non es affiliate a Mozilla, ni sponsorisate o approbate per Mozilla.",
+        "desktop-action-open-temp-profile": "Aperir con un profilo temporari",
+        "mercury-langpack-description": "Pacchetto de lingua de Mercury",
+        "mercury-logo-copyright": "Logotypos de Mercury © Alex313031."
       }
     },
     "id": {
-      "status": "machine-draft",
-      "target": "id",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } dikembangkan oleh Alex313031 dan <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, sebuah <label data-l10n-name=\"community-creditsLink\">komunitas global</label> yang bekerja sama untuk menjaga Web tetap terbuka, publik, dan dapat diakses oleh semua orang.",
-        "desktop-action-open-temp-profile": "Buka dengan profil sementara"
+        "mercury-about-project": "{ -brand-short-name } adalah peramban independen yang dikelola oleh <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83, dan para kontributor</label>, berdasarkan kode sumber terbuka dari <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> dan para <label data-l10n-name=\"community-creditsLink\">kontributornya</label>. { -brand-short-name } tidak berafiliasi dengan, disponsori, atau didukung secara resmi oleh Mozilla.",
+        "desktop-action-open-temp-profile": "Buka dengan profil sementara",
+        "mercury-langpack-description": "Paket bahasa Mercury",
+        "mercury-logo-copyright": "Logo Mercury © Alex313031."
       }
     },
     "is": {
-      "status": "machine-draft",
-      "target": "is",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } er þróað af Alex313031 og <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">alþjóðlegu samfélagi</label> sem vinnur saman að því að halda vefnum opnum, opinberum og aðgengilegum öllum.",
+        "mercury-about-project": "{ -brand-short-name } er sjálfstæður vafri sem <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 og þátttakendur</label> viðhalda, byggður á opnum frumkóða frá <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> og <label data-l10n-name=\"community-creditsLink\">þátttakendum þess</label>. { -brand-short-name } er ekki tengdur Mozilla og er hvorki styrktur né samþykktur af Mozilla.",
         "desktop-action-open-temp-profile": "Opna með tímabundnum prófíl",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ veit ekki hvernig á að eiga samskipti við netþjóninn."
+        "mercury-langpack-description": "Tungumálapakki fyrir Mercury",
+        "mercury-logo-copyright": "Merki Mercury © Alex313031."
       }
     },
     "it": {
-      "status": "machine-draft",
-      "target": "it",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } è sviluppato da Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunità globale</label> che lavora insieme per mantenere il Web aperto, pubblico e accessibile a tutti.",
-        "desktop-action-open-temp-profile": "Apri con un profilo temporaneo"
+        "mercury-about-project": "{ -brand-short-name } è un browser indipendente mantenuto da <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e collaboratori</label>, basato sul codice sorgente aperto di <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e dei suoi <label data-l10n-name=\"community-creditsLink\">collaboratori</label>. { -brand-short-name } non è affiliato a Mozilla, né è sponsorizzato o approvato da Mozilla.",
+        "desktop-action-open-temp-profile": "Apri con un profilo temporaneo",
+        "mercury-langpack-description": "Pacchetto di lingua per Mercury",
+        "mercury-logo-copyright": "Loghi di Mercury © Alex313031."
       }
     },
     "ja": {
-      "status": "machine-draft",
-      "target": "ja",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } は、Alex313031 と <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> によって開発されました。<label data-l10n-name=\"community-creditsLink\">グローバル コミュニティ</label> は、Web をオープンかつ公開し、誰でもアクセスできるようにするために協力しています。",
-        "desktop-action-open-temp-profile": "一時的なプロファイルで開く"
+        "mercury-about-project": "{ -brand-short-name } は、<label data-l10n-name=\"mercury-projectLink\">Alex313031、gz83 および貢献者</label>によって保守されている独立したブラウザーで、<label data-l10n-name=\"community-mozillaLink\">Mozilla</label> とその<label data-l10n-name=\"community-creditsLink\">貢献者</label>によるオープンソースコードを基にしています。{ -brand-short-name } は Mozilla と提携しておらず、Mozilla からの資金援助や公認も受けていません。",
+        "desktop-action-open-temp-profile": "一時的なプロファイルで開く",
+        "mercury-langpack-description": "Mercury 言語パック",
+        "mercury-logo-copyright": "Mercury のロゴ © Alex313031."
       }
     },
     "ja-JP-mac": {
-      "status": "machine-draft",
-      "target": "ja",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } は、Alex313031 と <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> によって開発されました。<label data-l10n-name=\"community-creditsLink\">グローバル コミュニティ</label> は、Web をオープンかつ公開し、誰でもアクセスできるようにするために協力しています。",
-        "desktop-action-open-temp-profile": "一時的なプロファイルで開く"
+        "mercury-about-project": "{ -brand-short-name } は、<label data-l10n-name=\"mercury-projectLink\">Alex313031、gz83 および貢献者</label>によって保守されている独立したブラウザで、<label data-l10n-name=\"community-mozillaLink\">Mozilla</label> とその<label data-l10n-name=\"community-creditsLink\">貢献者</label>によるオープンソースコードを基にしています。{ -brand-short-name } は Mozilla と提携しておらず、Mozilla からの資金援助や公認も受けていません。",
+        "desktop-action-open-temp-profile": "一時的なプロファイルで開く",
+        "mercury-langpack-description": "Mercury 言語パック",
+        "mercury-logo-copyright": "Mercury のロゴ © Alex313031."
       }
     },
     "ka": {
-      "status": "machine-draft",
-      "target": "ka",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } შემუშავებულია Alex313031 და <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>-ის მიერ, <label data-l10n-name=\"community-creditsLink\">გლობალური საზოგადოება</label>, რომელიც ერთად მუშაობს იმისათვის, რომ ინტერნეტი იყოს ღია, საჯარო და ყველასთვის ხელმისაწვდომი.",
-        "desktop-action-open-temp-profile": "გახსენით დროებითი პროფილით"
+        "mercury-about-project": "{ -brand-short-name } დამოუკიდებელი ბრაუზერია, რომელსაც უვლიან <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 და მოხალისე მონაწილეები</label>. იგი ეფუძნება <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>-სა და მისი <label data-l10n-name=\"community-creditsLink\">მონაწილეების</label> ღია წყაროს კოდს. { -brand-short-name } არ არის დაკავშირებული Mozilla-სთან და არ არის მის მიერ დაფინანსებული ან მოწონებული.",
+        "desktop-action-open-temp-profile": "გახსენით დროებითი პროფილით",
+        "mercury-langpack-description": "Mercury-ის ენის პაკეტი",
+        "mercury-logo-copyright": "Mercury-ის ლოგოები © Alex313031."
       }
     },
     "kab": {
-      "status": "machine-draft",
-      "target": "fr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } est développé par Alex313031 et <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, une <label data-l10n-name=\"community-creditsLink\">communauté mondiale</label> travaillant ensemble pour maintenir le Web ouvert, public et accessible à tous.",
-        "desktop-action-open-temp-profile": "Ouvrir avec un profil temporaire",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ne sait pas comment communiquer avec le serveur.",
-        "blockedByCORP": "ZXQ003ZXQ n'a pas chargé cette page car il semble que la configuration de sécurité ne corresponde pas à la page précédente."
+        "mercury-about-project": "{ -brand-short-name } d iminig iman-is i ttɛassan <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 d yimttekkiyen</label>, yebna ɣef tengalt taɣbalut yeldin n <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> d <label data-l10n-name=\"community-creditsLink\">yimttekkiyen-is</label>. { -brand-short-name } ur yeqqin ara ɣer Mozilla, Mozilla ur t-ttmudd ara tedrimt, ur t-tsentem ara.",
+        "desktop-action-open-temp-profile": "Ldi s umaɣnu askudan",
+        "mercury-langpack-description": "Akemmus n tutlayt n Mercury",
+        "mercury-logo-copyright": "Ilugutuyen n Mercury © Alex313031."
       }
     },
     "kk": {
-      "status": "machine-draft",
-      "target": "kk",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } қолданбасын Alex313031 және <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> әзірлеген, бұл вебті ашық, жалпыға ортақ және барлығына қолжетімді ету үшін бірге жұмыс істейтін <label data-l10n-name=\"community-creditsLink\">жаһандық қауымдастық</label>.",
-        "desktop-action-open-temp-profile": "Уақытша профильмен ашыңыз"
+        "mercury-about-project": "{ -brand-short-name } — <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 және үлес қосушылар</label> қолдап отыратын, <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> мен оның <label data-l10n-name=\"community-creditsLink\">үлес қосушыларының</label> ашық бастапқы кодына негізделген тәуелсіз браузер. { -brand-short-name } Mozilla ұйымымен байланысты емес, Mozilla оған демеушілік жасамайды және оны мақұлдамайды.",
+        "desktop-action-open-temp-profile": "Уақытша профильмен ашыңыз",
+        "mercury-langpack-description": "Mercury тіл дестесі",
+        "mercury-logo-copyright": "Mercury логотиптері © Alex313031."
       }
     },
     "km": {
-      "status": "machine-draft",
-      "target": "km",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ត្រូវបានបង្កើតឡើងដោយ Alex313031 និង <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ដែលជា <label data-l10n-name=\"community-creditsLink\">សហគមន៍សកល</label> ដែលធ្វើការរួមគ្នាដើម្បីរក្សាគេហទំព័របើកចំហ ជាសាធារណៈ និងអាចចូលប្រើបានសម្រាប់មនុស្សគ្រប់គ្នា។",
+        "mercury-about-project": "{ -brand-short-name } គឺជាកម្មវិធីរុករកឯករាជ្យដែលថែទាំដោយ <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 និងអ្នករួមចំណែក</label> ដោយផ្អែកលើកូដប្រភពបើកចំហរបស់ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> និង<label data-l10n-name=\"community-creditsLink\">អ្នករួមចំណែករបស់ខ្លួន</label>។ { -brand-short-name } មិនមានទំនាក់ទំនងជាសាខាជាមួយ Mozilla ទេ ហើយក៏មិនត្រូវបានឧបត្ថម្ភ ឬអនុម័តដោយ Mozilla ដែរ។",
         "desktop-action-open-temp-profile": "បើកជាមួយទម្រង់បណ្តោះអាសន្ន",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ មិនដឹងពីរបៀបទំនាក់ទំនងជាមួយម៉ាស៊ីនមេទេ។",
-        "blockedByCORP": "ZXQ003ZXQ មិន​បាន​ផ្ទុក​ទំព័រ​នេះ​ទេ ព្រោះ​វា​មើល​ទៅ​ដូច​ជា​ការ​កំណត់​រចនាសម្ព័ន្ធ​សុវត្ថិភាព​មិន​ត្រូវ​គ្នា​នឹង​ទំព័រ​មុន។",
-        "networkProtocolError": "ZXQ003ZXQ បានជួបប្រទះការរំលោភលើពិធីការបណ្តាញដែលមិនអាចជួសជុលបាន។"
+        "mercury-langpack-description": "កញ្ចប់ភាសា Mercury",
+        "mercury-logo-copyright": "និមិត្តសញ្ញា Mercury © Alex313031."
       }
     },
     "kn": {
-      "status": "machine-draft",
-      "target": "kn",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ಅನ್ನು Alex313031 ಮತ್ತು <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">ಜಾಗತಿಕ ಸಮುದಾಯ</label> ಮೂಲಕ ಅಭಿವೃದ್ಧಿಪಡಿಸಲಾಗಿದೆ, ವೆಬ್ ಅನ್ನು ಮುಕ್ತವಾಗಿ, ಸಾರ್ವಜನಿಕವಾಗಿ ಮತ್ತು ಎಲ್ಲರಿಗೂ ಪ್ರವೇಶಿಸಲು ಒಟ್ಟಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ.",
+        "mercury-about-project": "{ -brand-short-name } ಒಂದು ಸ್ವತಂತ್ರ ಜಾಲವೀಕ್ಷಕವಾಗಿದ್ದು, ಇದನ್ನು <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ಮತ್ತು ಕೊಡುಗೆದಾರರು</label> ನಿರ್ವಹಿಸುತ್ತಾರೆ. ಇದು <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ಮತ್ತು ಅದರ <label data-l10n-name=\"community-creditsLink\">ಕೊಡುಗೆದಾರರ</label> ಮುಕ್ತ ಮೂಲ ಸಂಕೇತವನ್ನು ಆಧರಿಸಿದೆ. { -brand-short-name } Mozilla ಜೊತೆ ಸಂಯೋಜಿತವಾಗಿಲ್ಲ ಮತ್ತು Mozilla ಇದಕ್ಕೆ ಪ್ರಾಯೋಜಕತ್ವ ಅಥವಾ ಅನುಮೋದನೆ ನೀಡಿಲ್ಲ.",
         "desktop-action-open-temp-profile": "ತಾತ್ಕಾಲಿಕ ಪ್ರೊಫೈಲ್‌ನೊಂದಿಗೆ ತೆರೆಯಿರಿ",
-        "unknownProtocolFound": "ಈ ವಿಳಾಸವನ್ನು ಹೇಗೆ ತೆರೆಯಬೇಕು ಎಂದು Mercuryಗೆ ತಿಳಿದಿಲ್ಲ, ಏಕೆಂದರೆ ಈ ಕೆಳಗಿನ ಪ್ರೊಟೊಕಾಲ್‌ಗಳಲ್ಲಿ (%S) ಒಂದು ಯಾವುದೆ ಪ್ರೊಗ್ರಾಮ್‌ಗೆ ಸಂಬಂಧಿಸಿಲ್ಲ ಅಥವ ಈ ಸನ್ನಿವೇಶದಲ್ಲಿ ಅದಕ್ಕೆ ಅನುಮತಿ ಇಲ್ಲ.",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ಸರ್ವರ್‌ನೊಂದಿಗೆ ಹೇಗೆ ಸಂವಹನ ನಡೆಸಬೇಕೆಂದು ತಿಳಿದಿಲ್ಲ.",
-        "blockedByCORP": "ZXQ003ZXQ ಈ ಪುಟವನ್ನು ಲೋಡ್ ಮಾಡಲಿಲ್ಲ ಏಕೆಂದರೆ ಭದ್ರತಾ ಕಾನ್ಫಿಗರೇಶನ್ ಹಿಂದಿನ ಪುಟಕ್ಕೆ ಹೊಂದಿಕೆಯಾಗುವುದಿಲ್ಲ ಎಂದು ತೋರುತ್ತಿದೆ.",
-        "networkProtocolError": "ZXQ003ZXQ ರಿಪೇರಿ ಮಾಡಲಾಗದ ನೆಟ್‌ವರ್ಕ್ ಪ್ರೋಟೋಕಾಲ್ ಉಲ್ಲಂಘನೆಯನ್ನು ಅನುಭವಿಸಿದೆ."
+        "mercury-langpack-description": "Mercury ಭಾಷಾ ಪ್ಯಾಕ್",
+        "mercury-logo-copyright": "Mercury ಲಾಂಛನಗಳು © Alex313031."
       }
     },
     "ko": {
-      "status": "machine-draft",
-      "target": "ko",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name }는 Alex313031과 <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>가 개발했습니다. Mozilla는 웹을 개방적이고 공개적이며 누구나 접근할 수 있도록 함께 노력하는 <label data-l10n-name=\"community-creditsLink\">글로벌 커뮤니티</label>입니다.",
-        "desktop-action-open-temp-profile": "임시 프로필로 열기"
+        "mercury-about-project": "{ -brand-short-name }는 <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 및 기여자</label>가 유지 관리하는 독립적인 브라우저로, <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>와 그 <label data-l10n-name=\"community-creditsLink\">기여자</label>의 오픈 소스 코드를 기반으로 합니다. { -brand-short-name }는 Mozilla와 제휴 관계가 없으며 Mozilla의 후원이나 승인을 받지 않습니다.",
+        "desktop-action-open-temp-profile": "임시 프로필로 열기",
+        "mercury-langpack-description": "Mercury 언어 팩",
+        "mercury-logo-copyright": "Mercury 로고 © Alex313031."
       }
     },
     "lij": {
-      "status": "machine-draft",
-      "target": "it",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } è sviluppato da Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunità globale</label> che lavora insieme per mantenere il Web aperto, pubblico e accessibile a tutti.",
-        "desktop-action-open-temp-profile": "Apri con un profilo temporaneo",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ non sa come comunicare con il server.",
-        "blockedByCORP": "ZXQ003ZXQ non ha caricato questa pagina perché sembra che la configurazione di sicurezza non corrisponda alla pagina precedente.",
-        "networkProtocolError": "ZXQ003ZXQ ha riscontrato una violazione del protocollo di rete che non può essere riparata."
+        "mercury-about-project": "{ -brand-short-name } o l'é un navegatô indipendente mantegnuo da <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e colaboratoî</label>, bazou in sciô còdice sorgente averto de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e di seu <label data-l10n-name=\"community-creditsLink\">colaboratoî</label>. { -brand-short-name } o no l'é afiliou a Mozilla, e o no l'é sponsorizou ò aprovou da Mozilla.",
+        "desktop-action-open-temp-profile": "Arvi con un profî temporaneo",
+        "mercury-langpack-description": "Pachetto de lengua de Mercury",
+        "mercury-logo-copyright": "Loghi de Mercury © Alex313031."
       }
     },
     "lt": {
-      "status": "machine-draft",
-      "target": "lt",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } sukūrė Alex313031 ir <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">pasaulinė bendruomenė</label>, kuri dirba kartu, kad žiniatinklis būtų atviras, viešas ir prieinamas visiems.",
+        "mercury-about-project": "{ -brand-short-name } yra nepriklausoma naršyklė, kurią prižiūri <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ir talkininkai</label>. Ji pagrįsta <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ir jos <label data-l10n-name=\"community-creditsLink\">talkininkų</label> atviruoju pirminiu kodu. { -brand-short-name } nėra susijusi su „Mozilla“, o „Mozilla“ jos nefinansuoja ir nėra jos patvirtinusi.",
         "desktop-action-open-temp-profile": "Atidarykite naudodami laikiną profilį",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ nežino, kaip susisiekti su serveriu.",
-        "blockedByCORP": "ZXQ003ZXQ neįkėlė šio puslapio, nes atrodo, kad saugos konfigūracija neatitinka ankstesnio puslapio."
+        "mercury-langpack-description": "„Mercury“ kalbos paketas",
+        "mercury-logo-copyright": "„Mercury“ logotipai © Alex313031."
       }
     },
     "lv": {
-      "status": "machine-draft",
-      "target": "lv",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } izstrādāja Alex313031 un <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> — <label data-l10n-name=\"community-creditsLink\">globāla kopiena</label>, kas strādā kopā, lai tīmeklis būtu atvērts, publisks un pieejams ikvienam.",
-        "desktop-action-open-temp-profile": "Atvērt ar pagaidu profilu"
+        "mercury-about-project": "{ -brand-short-name } ir neatkarīgs pārlūks, ko uztur <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 un līdzautori</label>, balstoties uz <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> un tās <label data-l10n-name=\"community-creditsLink\">līdzautoru</label> atvērto pirmkodu. { -brand-short-name } nav saistīts ar Mozilla, un Mozilla to nesponsorē un nav to apstiprinājusi.",
+        "desktop-action-open-temp-profile": "Atvērt ar pagaidu profilu",
+        "mercury-langpack-description": "Mercury valodas pakotne",
+        "mercury-logo-copyright": "Mercury logotipi © Alex313031."
       }
     },
     "mk": {
-      "status": "machine-draft",
-      "target": "mk",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } е развиен од Alex313031 и <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">глобална заедница</label> која работи заедно за да го одржи Интернетот отворен, јавен и достапен за секого.",
+        "mercury-about-project": "{ -brand-short-name } е независен прелистувач што го одржуваат <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 и соработници</label>, заснован на отворениот изворен код на <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> и нејзините <label data-l10n-name=\"community-creditsLink\">соработници</label>. { -brand-short-name } не е поврзан со Mozilla, ниту е спонзориран или одобрен од Mozilla.",
         "desktop-action-open-temp-profile": "Отворете со привремен профил",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ не знае како да комуницира со серверот.",
-        "sslv3Used": "ZXQ003ZXQ не може да ја гарантира безбедноста на вашите податоци на ZXQ004ZXQ бидејќи користи ZXQ005ZXQ, скршен безбедносен протокол.",
-        "blockedByCORP": "ZXQ003ZXQ не ја вчита оваа страница бидејќи се чини дека безбедносната конфигурација не се совпаѓа со претходната страница.",
-        "networkProtocolError": "ZXQ003ZXQ доживеа прекршување на мрежниот протокол што не може да се поправи."
+        "mercury-langpack-description": "Јазичен пакет за Mercury",
+        "mercury-logo-copyright": "Логоа на Mercury © Alex313031."
       }
     },
     "mr": {
-      "status": "machine-draft",
-      "target": "mr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } हे Alex313031 आणि <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">जागतिक समुदाय</label> यांनी वेब उघडे, सार्वजनिक आणि प्रत्येकासाठी प्रवेशयोग्य ठेवण्यासाठी एकत्र काम करत विकसित केले आहे.",
+        "mercury-about-project": "{ -brand-short-name } हा एक स्वतंत्र ब्राउझर आहे, ज्याची देखभाल <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 आणि योगदानकर्ते</label> करतात. तो <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> आणि तिच्या <label data-l10n-name=\"community-creditsLink\">योगदानकर्त्यांच्या</label> मुक्त स्रोत कोडवर आधारित आहे. { -brand-short-name } Mozilla शी संलग्न नाही आणि Mozilla त्याला प्रायोजित किंवा मान्यता देत नाही.",
         "desktop-action-open-temp-profile": "तात्पुरत्या प्रोफाइलसह उघडा",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ला सर्व्हरशी संवाद कसा साधायचा हे माहित नाही.",
-        "blockedByCORP": "ZXQ003ZXQ ने हे पृष्ठ लोड केले नाही कारण असे दिसते की सुरक्षा कॉन्फिगरेशन मागील पृष्ठाशी जुळत नाही."
+        "mercury-langpack-description": "Mercury भाषा संच",
+        "mercury-logo-copyright": "Mercury लोगो © Alex313031."
       }
     },
     "ms": {
-      "status": "machine-draft",
-      "target": "ms",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } dibangunkan oleh Alex313031 dan <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, sebuah <label data-l10n-name=\"community-creditsLink\">komuniti global</label> yang bekerjasama untuk memastikan Web terbuka, awam dan boleh diakses oleh semua orang.",
+        "mercury-about-project": "{ -brand-short-name } ialah pelayar bebas yang diselenggara oleh <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 dan para penyumbang</label>, berasaskan kod sumber terbuka daripada <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> dan <label data-l10n-name=\"community-creditsLink\">para penyumbangnya</label>. { -brand-short-name } tidak bersekutu dengan, ditaja atau diperakui oleh Mozilla.",
         "desktop-action-open-temp-profile": "Buka dengan profil sementara",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ tidak tahu bagaimana untuk berkomunikasi dengan pelayan.",
-        "blockedByCORP": "ZXQ003ZXQ tidak memuatkan halaman ini kerana nampaknya konfigurasi keselamatan tidak sepadan dengan halaman sebelumnya."
+        "mercury-langpack-description": "Pek bahasa Mercury",
+        "mercury-logo-copyright": "Logo Mercury © Alex313031."
       }
     },
     "my": {
-      "status": "machine-draft",
-      "target": "my",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ကို Alex313031 နှင့် <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> တို့က ဖန်တီးထားသည်။ Mozilla သည် ဝဘ်ကို ပွင့်လင်းစွာ၊ အများပြည်သူသုံးနိုင်စွာနှင့် လူတိုင်းလက်လှမ်းမီစွာ ထိန်းသိမ်းရန် အတူတကွ လုပ်ဆောင်နေသော <label data-l10n-name=\"community-creditsLink\">ကမ္ဘာလုံးဆိုင်ရာ အသိုင်းအဝန်း</label> တစ်ခု ဖြစ်သည်။",
+        "mercury-about-project": "{ -brand-short-name } သည် <label data-l10n-name=\"mercury-projectLink\">Alex313031၊ gz83 နှင့် ပံ့ပိုးပါဝင်သူများ</label>က ထိန်းသိမ်းထားသည့် သီးခြားလွတ်လပ်သော ဘရောက်ဇာဖြစ်ပြီး <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> နှင့် ၎င်း၏ <label data-l10n-name=\"community-creditsLink\">ပံ့ပိုးပါဝင်သူများ</label>၏ ပွင့်လင်းရင်းမြစ်ကုဒ်ကို အခြေခံထားသည်။ { -brand-short-name } သည် Mozilla နှင့် ဆက်နွယ်မှုမရှိသကဲ့သို့ Mozilla ၏ ငွေကြေးပံ့ပိုးမှု သို့မဟုတ် တရားဝင်ထောက်ခံမှုလည်း မရရှိထားပါ။",
         "desktop-action-open-temp-profile": "ယာယီပရိုဖိုင်ဖြင့် ဖွင့်ပါ။",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ သည် ဆာဗာနှင့် မည်သို့ ဆက်သွယ်ရမည်ကို မသိပါ။",
-        "blockedByCORP": "ZXQ003ZXQ သည် လုံခြုံရေးဖွဲ့စည်းပုံသည် ယခင်စာမျက်နှာနှင့် မကိုက်ညီသောကြောင့် ဤစာမျက်နှာကို မဖွင့်ခဲ့ပါ။",
-        "networkProtocolError": "ZXQ003ZXQ သည် ပြုပြင်၍မရသော ကွန်ရက်ပရိုတိုကောချိုးဖောက်မှုကို ကြုံတွေ့ခဲ့ရသည်။"
+        "mercury-langpack-description": "Mercury ဘာသာစကားအစုံ",
+        "mercury-logo-copyright": "Mercury အမှတ်တံဆိပ်များ © Alex313031."
       }
     },
     "nb-NO": {
-      "status": "machine-draft",
-      "target": "no",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } er utviklet av Alex313031 og <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, et <label data-l10n-name=\"community-creditsLink\">globalt fellesskap</label> som jobber sammen for å holde nettet åpent, offentlig og tilgjengelig for alle.",
-        "desktop-action-open-temp-profile": "Åpne med en midlertidig profil"
+        "mercury-about-project": "{ -brand-short-name } er en uavhengig nettleser som vedlikeholdes av <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 og bidragsytere</label>, basert på åpen kildekode fra <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> og organisasjonens <label data-l10n-name=\"community-creditsLink\">bidragsytere</label>. { -brand-short-name } er ikke tilknyttet, sponset eller godkjent av Mozilla.",
+        "desktop-action-open-temp-profile": "Åpne med en midlertidig profil",
+        "mercury-langpack-description": "Språkpakke for Mercury",
+        "mercury-logo-copyright": "Mercury-logoer © Alex313031."
       }
     },
     "ne-NP": {
-      "status": "machine-draft",
-      "target": "ne",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } लाई Alex313031 र <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> द्वारा विकसित गरिएको हो, एउटा <label data-l10n-name=\"community-creditsLink\">वैश्विक समुदाय</label> वेबलाई खुला, सार्वजनिक र सबैका लागि पहुँचयोग्य राख्न सँगै काम गर्दै।",
+        "mercury-about-project": "{ -brand-short-name } एउटा स्वतन्त्र ब्राउजर हो, जसको मर्मतसम्भार <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 र योगदानकर्ताहरूले</label> गर्छन्। यो <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> र यसका <label data-l10n-name=\"community-creditsLink\">योगदानकर्ताहरूको</label> खुला स्रोत कोडमा आधारित छ। { -brand-short-name } Mozilla सँग आबद्ध छैन र Mozilla द्वारा प्रायोजित वा अनुमोदित पनि छैन।",
         "desktop-action-open-temp-profile": "अस्थायी प्रोफाइलको साथ खोल्नुहोस्",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ लाई सर्भरसँग कसरी सञ्चार गर्ने थाहा छैन।",
-        "blockedByCORP": "ZXQ003ZXQ ले यो पृष्ठ लोड गरेन किनभने यो सुरक्षा कन्फिगरेसन अघिल्लो पृष्ठसँग मेल खाँदैन जस्तो देखिन्छ।"
+        "mercury-langpack-description": "Mercury भाषा प्याक",
+        "mercury-logo-copyright": "Mercury लोगोहरू © Alex313031."
       }
     },
     "nl": {
-      "status": "machine-draft",
-      "target": "nl",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } is ontwikkeld door Alex313031 en <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, een <label data-l10n-name=\"community-creditsLink\">wereldwijde gemeenschap</label> die samenwerkt om het internet open, openbaar en voor iedereen toegankelijk te houden.",
-        "desktop-action-open-temp-profile": "Open met een tijdelijk profiel"
+        "mercury-about-project": "{ -brand-short-name } is een onafhankelijke browser die wordt onderhouden door <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 en bijdragers</label>, gebaseerd op opensourcecode van <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> en haar <label data-l10n-name=\"community-creditsLink\">bijdragers</label>. { -brand-short-name } is niet gelieerd aan Mozilla en wordt niet door Mozilla gesponsord of onderschreven.",
+        "desktop-action-open-temp-profile": "Open met een tijdelijk profiel",
+        "mercury-langpack-description": "Mercury-taalpakket",
+        "mercury-logo-copyright": "Mercury-logo’s © Alex313031."
       }
     },
     "nn-NO": {
-      "status": "machine-draft",
-      "target": "no",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } er utviklet av Alex313031 og <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, et <label data-l10n-name=\"community-creditsLink\">globalt fellesskap</label> som jobber sammen for å holde nettet åpent, offentlig og tilgjengelig for alle.",
-        "desktop-action-open-temp-profile": "Åpne med en midlertidig profil"
+        "mercury-about-project": "{ -brand-short-name } er ein uavhengig nettlesar som vert halden ved like av <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 og bidragsytarar</label>, basert på open kjeldekode frå <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> og <label data-l10n-name=\"community-creditsLink\">bidragsytarane deira</label>. { -brand-short-name } er ikkje tilknytt, sponsa eller godkjend av Mozilla.",
+        "desktop-action-open-temp-profile": "Opne med ein mellombels profil",
+        "mercury-langpack-description": "Språkpakke for Mercury",
+        "mercury-logo-copyright": "Mercury-logoar © Alex313031."
       }
     },
     "oc": {
-      "status": "machine-draft",
-      "target": "fr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } est développé par Alex313031 et <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, une <label data-l10n-name=\"community-creditsLink\">communauté mondiale</label> travaillant ensemble pour maintenir le Web ouvert, public et accessible à tous.",
-        "desktop-action-open-temp-profile": "Ouvrir avec un profil temporaire",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ne sait pas comment communiquer avec le serveur.",
-        "blockedByCORP": "ZXQ003ZXQ n'a pas chargé cette page car il semble que la configuration de sécurité ne corresponde pas à la page précédente."
+        "mercury-about-project": "{ -brand-short-name } es un navegador independent mantengut per <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e de contributors</label>, basat sul còdi font dobèrt de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e de sos <label data-l10n-name=\"community-creditsLink\">contributors</label>. { -brand-short-name } es pas afiliat a Mozilla, ni sostengut financièrament o aprovat per Mozilla.",
+        "desktop-action-open-temp-profile": "Dobrir amb un perfil temporari",
+        "mercury-langpack-description": "Paquet de lenga de Mercury",
+        "mercury-logo-copyright": "Logotipes de Mercury © Alex313031."
       }
     },
     "pa-IN": {
-      "status": "machine-draft",
-      "target": "pa",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ਨੂੰ Alex313031 ਅਤੇ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ਦੁਆਰਾ ਵਿਕਸਿਤ ਕੀਤਾ ਗਿਆ ਹੈ, ਇੱਕ <label data-l10n-name=\"community-creditsLink\">ਗਲੋਬਲ ਕਮਿਊਨਿਟੀ</label> ਵੈੱਬ ਨੂੰ ਖੁੱਲ੍ਹਾ, ਜਨਤਕ ਅਤੇ ਹਰ ਕਿਸੇ ਲਈ ਪਹੁੰਚਯੋਗ ਰੱਖਣ ਲਈ ਮਿਲ ਕੇ ਕੰਮ ਕਰ ਰਿਹਾ ਹੈ।",
-        "desktop-action-open-temp-profile": "ਇੱਕ ਅਸਥਾਈ ਪ੍ਰੋਫਾਈਲ ਨਾਲ ਖੋਲ੍ਹੋ"
+        "mercury-about-project": "{ -brand-short-name } ਇੱਕ ਸੁਤੰਤਰ ਬਰਾਊਜ਼ਰ ਹੈ, ਜਿਸ ਦੀ ਸਾਂਭ-ਸੰਭਾਲ <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ਅਤੇ ਯੋਗਦਾਨੀ</label> ਕਰਦੇ ਹਨ। ਇਹ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ਅਤੇ ਇਸ ਦੇ <label data-l10n-name=\"community-creditsLink\">ਯੋਗਦਾਨੀਆਂ</label> ਦੇ ਖੁੱਲ੍ਹੇ ਸਰੋਤ ਕੋਡ ਉੱਤੇ ਆਧਾਰਿਤ ਹੈ। { -brand-short-name } Mozilla ਨਾਲ ਸੰਬੰਧਿਤ ਨਹੀਂ ਹੈ ਅਤੇ Mozilla ਇਸ ਨੂੰ ਨਾ ਤਾਂ ਸਪਾਂਸਰ ਕਰਦਾ ਹੈ ਅਤੇ ਨਾ ਹੀ ਮਨਜ਼ੂਰੀ ਦਿੰਦਾ ਹੈ।",
+        "desktop-action-open-temp-profile": "ਇੱਕ ਅਸਥਾਈ ਪ੍ਰੋਫਾਈਲ ਨਾਲ ਖੋਲ੍ਹੋ",
+        "mercury-langpack-description": "Mercury ਭਾਸ਼ਾ ਪੈਕ",
+        "mercury-logo-copyright": "Mercury ਲੋਗੋ © Alex313031."
       }
     },
     "pl": {
-      "status": "machine-draft",
-      "target": "pl",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } został opracowany przez Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">globalną społeczność</label> współpracującą, aby sieć była otwarta, publiczna i dostępna dla wszystkich.",
-        "desktop-action-open-temp-profile": "Otwórz za pomocą profilu tymczasowego"
+        "mercury-about-project": "{ -brand-short-name } jest niezależną przeglądarką utrzymywaną przez <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 i współtwórców</label>, opartą na otwartym kodzie źródłowym organizacji <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> i jej <label data-l10n-name=\"community-creditsLink\">współtwórców</label>. { -brand-short-name } nie jest powiązany z Mozillą ani nie jest przez nią sponsorowany lub oficjalnie popierany.",
+        "desktop-action-open-temp-profile": "Otwórz za pomocą profilu tymczasowego",
+        "mercury-langpack-description": "Pakiet językowy Mercury",
+        "mercury-logo-copyright": "Logotypy Mercury © Alex313031."
       }
     },
     "pt-BR": {
-      "status": "machine-draft",
-      "target": "pt",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } é desenvolvido por Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, uma <label data-l10n-name=\"community-creditsLink\">comunidade global</label> que trabalha em conjunto para manter a Web aberta, pública e acessível a todos.",
-        "desktop-action-open-temp-profile": "Abra com um perfil temporário"
+        "mercury-about-project": "{ -brand-short-name } é um navegador independente mantido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e colaboradores</label>, baseado no código aberto da <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e de seus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } não é afiliado à Mozilla, nem patrocinado ou endossado por ela.",
+        "desktop-action-open-temp-profile": "Abra com um perfil temporário",
+        "mercury-langpack-description": "Pacote de idioma do Mercury",
+        "mercury-logo-copyright": "Logotipos do Mercury © Alex313031."
       }
     },
     "pt-PT": {
-      "status": "machine-draft",
-      "target": "pt",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } é desenvolvido por Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, uma <label data-l10n-name=\"community-creditsLink\">comunidade global</label> que trabalha em conjunto para manter a Web aberta, pública e acessível a todos.",
-        "desktop-action-open-temp-profile": "Abra com um perfil temporário"
+        "mercury-about-project": "{ -brand-short-name } é um navegador independente mantido por <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e colaboradores</label>, baseado no código aberto da <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e dos seus <label data-l10n-name=\"community-creditsLink\">colaboradores</label>. { -brand-short-name } não é afiliado à Mozilla, nem patrocinado ou aprovado por esta.",
+        "desktop-action-open-temp-profile": "Abra com um perfil temporário",
+        "mercury-langpack-description": "Pacote de idioma do Mercury",
+        "mercury-logo-copyright": "Logótipos do Mercury © Alex313031."
       }
     },
     "rm": {
-      "status": "machine-draft",
-      "target": "de",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } wurde von Alex313031 und <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> entwickelt, einer <label data-l10n-name=\"community-creditsLink\">globalen Community</label>, die zusammenarbeitet, um das Web offen, öffentlich und für jedermann zugänglich zu halten.",
-        "desktop-action-open-temp-profile": "Mit einem temporären Profil öffnen",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ weiß nicht, wie es mit dem Server kommunizieren soll."
+        "mercury-about-project": "{ -brand-short-name } è in navigatur independent mantegnì dad <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e contribuents</label>, basà sin il code da funtauna avert da <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e ses <label data-l10n-name=\"community-creditsLink\">contribuents</label>. { -brand-short-name } n'è betg affilià a Mozilla e na vegn ni sponsurà ni approvà da Mozilla.",
+        "desktop-action-open-temp-profile": "Avrir cun in profil temporar",
+        "mercury-langpack-description": "Pachet da lingua per Mercury",
+        "mercury-logo-copyright": "Logos da Mercury © Alex313031."
       }
     },
     "ro": {
-      "status": "machine-draft",
-      "target": "ro",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } este dezvoltat de Alex313031 și <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, o <label data-l10n-name=\"community-creditsLink\">comunitate globală</label> care lucrează împreună pentru a menține web-ul deschis, public și accesibil tuturor.",
-        "desktop-action-open-temp-profile": "Deschideți cu un profil temporar"
+        "mercury-about-project": "{ -brand-short-name } este un browser independent întreținut de <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 și colaboratori</label>, bazat pe codul cu sursă deschisă al <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> și al <label data-l10n-name=\"community-creditsLink\">colaboratorilor săi</label>. { -brand-short-name } nu este afiliat cu Mozilla și nu este sponsorizat sau aprobat de Mozilla.",
+        "desktop-action-open-temp-profile": "Deschideți cu un profil temporar",
+        "mercury-langpack-description": "Pachet lingvistic pentru Mercury",
+        "mercury-logo-copyright": "Siglele Mercury © Alex313031."
       }
     },
     "ru": {
-      "status": "machine-draft",
-      "target": "ru",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } разработан Alex313031 и <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">глобальным сообществом</label>, работающим вместе, чтобы сделать Интернет открытым, общедоступным и доступным для всех.",
-        "desktop-action-open-temp-profile": "Открыть с временным профилем"
+        "mercury-about-project": "{ -brand-short-name } — независимый браузер, который поддерживают <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 и участники проекта</label>. Он основан на открытом исходном коде <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> и её <label data-l10n-name=\"community-creditsLink\">участников</label>. { -brand-short-name } не связан с Mozilla, не спонсируется и не одобрен Mozilla.",
+        "desktop-action-open-temp-profile": "Открыть с временным профилем",
+        "mercury-langpack-description": "Языковой пакет Mercury",
+        "mercury-logo-copyright": "Логотипы Mercury © Alex313031."
       }
     },
     "sat": {
-      "status": "machine-draft",
-      "target": "sat",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ᱫᱚ Alex313031 ᱟᱨ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ᱦᱚᱛᱮᱛᱮ ᱩᱛᱱᱟᱹᱣ ᱟᱠᱟᱱᱟ, ᱢᱤᱫ <label data-l10n-name=\"community-creditsLink\">ᱜᱞᱚᱵᱟᱞ ᱜᱟᱶᱛᱟ</label> ᱡᱟᱦᱟᱸ ᱫᱚ ᱣᱮᱵᱽ ᱮᱠᱥᱮᱥ ᱥᱟᱱᱟᱢ ᱠᱚ ᱞᱟᱹᱜᱤᱫ ᱢᱤᱫ ᱥᱟᱶᱛᱮ ᱠᱟᱹᱢᱤ ᱠᱟᱱᱟ᱾",
+        "mercury-about-project": "{ -brand-short-name } ᱫᱚ ᱢᱤᱫ ᱥᱟᱹᱫᱷᱤᱱ ᱵᱽᱨᱟᱣᱡᱚᱨ ᱠᱟᱱᱟ, ᱚᱠᱟ <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ᱟᱨ ᱮᱱᱮᱢᱠᱚ</label> ᱠᱚ ᱡᱚᱛᱚᱱᱟ ᱾ ᱱᱚᱣᱟ ᱫᱚ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ᱟᱨ ᱟᱡᱟᱜ <label data-l10n-name=\"community-creditsLink\">ᱮᱱᱮᱢᱠᱚ</label> ᱟᱜ ᱡᱷᱤᱡᱽ ᱯᱷᱮᱰᱟᱛ ᱠᱳᱰ ᱪᱮᱛᱟᱱ ᱨᱮ ᱵᱷᱤᱛᱤᱭᱟᱹ ᱾ { -brand-short-name } ᱫᱚ Mozilla ᱥᱟᱶ ᱵᱟᱭ ᱡᱚᱯᱲᱟᱣ ᱠᱟᱱᱟ, ᱟᱨ Mozilla ᱫᱚ ᱱᱚᱣᱟ ᱠᱟᱹᱣᱰᱤ ᱜᱚᱲᱚ ᱥᱮ ᱥᱣᱤᱠᱟᱹᱨ ᱵᱟᱭ ᱮᱢᱟ ᱾",
         "desktop-action-open-temp-profile": "ᱢᱤᱫ ᱦᱟᱹᱞᱤ ᱯᱨᱚᱯᱷᱟᱭᱤᱞ ᱥᱟᱶ ᱡᱷᱤᱡᱽ ᱢᱮ",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ᱥᱮᱨᱵᱷᱟᱨ ᱥᱟᱶ ᱡᱚᱜᱟᱡᱩᱜᱽ ᱵᱟᱭ ᱵᱟᱰᱟᱭᱟ ᱾",
-        "blockedByCORP": "ZXQ003ZXQ ᱫᱚ ᱱᱚᱶᱟ ᱥᱟᱦᱴᱟ ᱵᱟᱭ ᱞᱳᱰ ᱞᱮᱫᱟ ᱪᱮᱫᱟᱜ ᱥᱮ ᱱᱚᱶᱟ ᱞᱮᱠᱟ ᱧᱮᱞᱚᱜ ᱠᱟᱱᱟ ᱡᱮ ᱨᱩᱠᱷᱤᱭᱟᱹ ᱠᱚᱱᱯᱷᱤᱜᱟᱨᱮᱥᱚᱱ ᱫᱚ ᱞᱟᱦᱟ ᱥᱟᱦᱴᱟ ᱥᱟᱶ ᱵᱟᱝ ᱢᱤᱞᱟᱹᱣ ᱟᱠᱟᱱᱟ᱾"
+        "mercury-langpack-description": "Mercury ᱯᱟᱹᱨᱥᱤ ᱯᱮᱠ",
+        "mercury-logo-copyright": "Mercury ᱞᱚᱜᱚ © Alex313031."
       }
     },
     "sc": {
-      "status": "machine-draft",
-      "target": "it",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } è sviluppato da Alex313031 e <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunità globale</label> che lavora insieme per mantenere il Web aperto, pubblico e accessibile a tutti.",
-        "desktop-action-open-temp-profile": "Apri con un profilo temporaneo",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ non sa come comunicare con il server.",
-        "blockedByCORP": "ZXQ003ZXQ non ha caricato questa pagina perché sembra che la configurazione di sicurezza non corrisponda alla pagina precedente."
+        "mercury-about-project": "{ -brand-short-name } est unu navigadore indipendente mantenidu dae <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 e colaboradores</label>, basadu in su còdighe abertu de <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> e de sos <label data-l10n-name=\"community-creditsLink\">colaboradores</label> suos. { -brand-short-name } no est afiliadu a Mozilla, nen patrocinadu o aprovadu dae Mozilla.",
+        "desktop-action-open-temp-profile": "Aberi cun unu profilu temporàneu",
+        "mercury-langpack-description": "Pachete de limba de Mercury",
+        "mercury-logo-copyright": "Logotipos de Mercury © Alex313031."
       }
     },
     "sco": {
-      "status": "machine-draft",
-      "target": "en",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } is developed by Alex313031 and <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, a <label data-l10n-name=\"community-creditsLink\">global community</label> working together to keep the Web open, public and accessible to everyone.",
-        "desktop-action-open-temp-profile": "Open with a temporary profile",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ does not know how to communicate with the server.",
-        "blockedByCORP": "ZXQ003ZXQ did not load this page because it looks like the security configuration does not match the previous page."
+        "mercury-about-project": "{ -brand-short-name } is an independent stravaiger mainteened bi <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 an contributors</label>, based on open-soorce code fae <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> an its <label data-l10n-name=\"community-creditsLink\">contributors</label>. { -brand-short-name } isnae affiliated wi Mozilla, nor sponsored or endorsed bi Mozilla.",
+        "desktop-action-open-temp-profile": "Open wi a temporary profile",
+        "mercury-langpack-description": "Mercury leid pack",
+        "mercury-logo-copyright": "Mercury logos © Alex313031."
       }
     },
     "si": {
-      "status": "machine-draft",
-      "target": "si",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } වෙබ් විවෘතව, පොදු සහ සැමට ප්‍රවේශ විය හැකි ලෙස තබා ගැනීමට එක්ව ක්‍රියා කරන <label data-l10n-name=\"community-creditsLink\">ගෝලීය ප්‍රජාවක්</label>, Alex313031 සහ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> විසින් සංවර්ධනය කර ඇත.",
+        "mercury-about-project": "{ -brand-short-name } යනු <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 සහ දායකයින්</label> විසින් නඩත්තු කරන ස්වාධීන අතිරික්සුවකි. එය <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> සහ එහි <label data-l10n-name=\"community-creditsLink\">දායකයින්ගේ</label> විවෘත මූලාශ්‍ර කේතය මත පදනම් වේ. { -brand-short-name } Mozilla සමඟ අනුබද්ධ නොවන අතර Mozilla විසින් එයට අනුග්‍රහය හෝ අනුමැතිය ලබා දී නොමැත.",
         "desktop-action-open-temp-profile": "තාවකාලික පැතිකඩක් සමඟ විවෘත කරන්න",
-        "unknownProtocolFound": "ZXQ003ZXQ මෙම ලිපිනය විවෘත කරන්නේ කෙසේදැයි නොදනී, මන්ද පහත ප්‍රොටෝකෝල වලින් එකක් (ZXQ004ZXQ) කිසිදු වැඩසටහනක් සමඟ සම්බන්ධ වී නොමැති හෝ මෙම සන්දර්භය තුළ ඉඩ නොදේ.",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ සේවාදායකය සමඟ සන්නිවේදනය කරන්නේ කෙසේදැයි නොදනී.",
-        "sslv3Used": "ZXQ003ZXQ, ZXQ005ZXQ, බිඳුණු ආරක්ෂක ප්‍රොටෝකෝලය භාවිතා කරන නිසා ZXQ004ZXQ මත ඔබේ දත්තවල ආරක්ෂාව සහතික කළ නොහැක.",
-        "blockedByCORP": "ZXQ003ZXQ ආරක්ෂක වින්‍යාසය පෙර පිටුවට නොගැලපෙන බව පෙනෙන නිසා මෙම පිටුව පූරණය නොකළේය.",
-        "networkProtocolError": "ZXQ003ZXQ අලුත්වැඩියා කළ නොහැකි ජාල ප්‍රොටෝකෝල උල්ලංඝනයක් අත්විඳ ඇත."
+        "mercury-langpack-description": "Mercury භාෂා ඇසුරුම",
+        "mercury-logo-copyright": "Mercury ලාංඡන © Alex313031."
       }
     },
     "sk": {
-      "status": "machine-draft",
-      "target": "sk",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } vyvinuli Alex313031 a <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">globálna komunita</label>, ktorá spoločne pracuje na tom, aby bol web otvorený, verejný a dostupný pre každého.",
-        "desktop-action-open-temp-profile": "Otvoriť s dočasným profilom"
+        "mercury-about-project": "{ -brand-short-name } je nezávislý prehliadač, ktorý spravujú <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 a prispievatelia</label>, založený na otvorenom zdrojovom kóde <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> a jej <label data-l10n-name=\"community-creditsLink\">prispievateľov</label>. { -brand-short-name } nie je prepojený s Mozillou, ani nie je Mozillou sponzorovaný či schválený.",
+        "desktop-action-open-temp-profile": "Otvoriť s dočasným profilom",
+        "mercury-langpack-description": "Jazykový balík pre Mercury",
+        "mercury-logo-copyright": "Logá Mercury © Alex313031."
       }
     },
     "skr": {
-      "status": "machine-draft",
-      "target": "ur",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } کو Alex313031 اور <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> نے تیار کیا ہے، جو کہ ایک <label data-l10n-name=\"community-creditsLink\">عالمی برادری</label> ویب کو کھلا، عوامی اور ہر کسی کے لیے قابل رسائی رکھنے کے لیے مل کر کام کر رہی ہے۔",
-        "desktop-action-open-temp-profile": "ایک عارضی پروفائل کے ساتھ کھولیں۔"
+        "mercury-about-project": "{ -brand-short-name } ہک آزاد براؤزر ہے جیندی دیکھ بھال <label data-l10n-name=\"mercury-projectLink\">Alex313031، gz83 تے حصہ پاوݨ والے</label> کریندے ہن۔ ایہ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> تے اوندے <label data-l10n-name=\"community-creditsLink\">حصہ پاوݨ والیاں</label> دے کھلے ماخذ کوڈ تے مبنی ہے۔ { -brand-short-name } Mozilla نال وابستہ کائنی، تے Mozilla نہ ایں دی مالی سرپرستی کریندا ہے نہ ایں دی توثیق کریندا ہے۔",
+        "desktop-action-open-temp-profile": "ہک عارضی پروفائل نال کھولو",
+        "mercury-langpack-description": "Mercury زبان پیک",
+        "mercury-logo-copyright": "Mercury دے لوگو © Alex313031."
       }
     },
     "sl": {
-      "status": "machine-draft",
-      "target": "sl",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } sta razvila Alex313031 in <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">globalna skupnost</label>, ki skupaj skrbi, da bi bil splet odprt, javen in dostopen vsem.",
-        "desktop-action-open-temp-profile": "Odprite z začasnim profilom"
+        "mercury-about-project": "{ -brand-short-name } je neodvisen brskalnik, ki ga vzdržujejo <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 in sodelavci</label>, temelječ na odprti izvorni kodi <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> in njenih <label data-l10n-name=\"community-creditsLink\">sodelavcev</label>. { -brand-short-name } ni povezan z Mozillo, prav tako ga Mozilla ne sponzorira ali odobrava.",
+        "desktop-action-open-temp-profile": "Odprite z začasnim profilom",
+        "mercury-langpack-description": "Jezikovni paket za Mercury",
+        "mercury-logo-copyright": "Logotipi Mercury © Alex313031."
       }
     },
     "son": {
-      "status": "machine-draft",
-      "target": "fr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } est développé par Alex313031 et <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, une <label data-l10n-name=\"community-creditsLink\">communauté mondiale</label> travaillant ensemble pour maintenir le Web ouvert, public et accessible à tous.",
-        "desktop-action-open-temp-profile": "Ouvrir avec un profil temporaire",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ ne sait pas comment communiquer avec le serveur.",
-        "blockedByCORP": "ZXQ003ZXQ n'a pas chargé cette page car il semble que la configuration de sécurité ne corresponde pas à la page précédente.",
-        "networkProtocolError": "ZXQ003ZXQ a rencontré une violation du protocole réseau qui ne peut pas être réparée."
+        "mercury-about-project": "{ -brand-short-name } ti ceecikaw kaŋ ga goy nga boŋ se, kaŋ <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 nda faabakey</label> ga hanse nda ga hawgay. A sinji <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> nda nga <label data-l10n-name=\"community-creditsLink\">faabakey</label> aššil feerante ga. { -brand-short-name } manti Mozilla wane, nda Mozilla si nooru noo a se, a si a tabatandi mo.",
+        "desktop-action-open-temp-profile": "Feeri nda porofil waati-kaccu",
+        "mercury-langpack-description": "Mercury šenni jinay",
+        "mercury-logo-copyright": "Mercury tammaasawey © Alex313031."
       }
     },
     "sq": {
-      "status": "machine-draft",
-      "target": "sq",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name }-i është hartuar nga Alex313031 dhe <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, një <label data-l10n-name=\"community-creditsLink\">bashkësi mbarëbotërore</label> që punon tok për ta mbajtur Web-in të hapët, publik dhe të përdorshëm nga kushdo.",
-        "desktop-action-open-temp-profile": "Hape me një profil të përkohshëm"
+        "mercury-about-project": "{ -brand-short-name } është një shfletues i pavarur i mirëmbajtur nga <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 dhe kontribuesit</label>, bazuar në kodin me burim të hapur të <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> dhe <label data-l10n-name=\"community-creditsLink\">kontribuesve të saj</label>. { -brand-short-name } nuk ka lidhje organizative me Mozilla-n dhe nuk sponsorizohet apo miratohet prej saj.",
+        "desktop-action-open-temp-profile": "Hape me një profil të përkohshëm",
+        "mercury-langpack-description": "Paketë gjuhësore për Mercury",
+        "mercury-logo-copyright": "Stemat e Mercury © Alex313031."
       }
     },
     "sr": {
-      "status": "machine-draft",
-      "target": "sr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } су развили Alex313031 и <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">глобална заједница</label> која заједно ради на томе да веб остане отворен, јаван и доступан свима.",
-        "desktop-action-open-temp-profile": "Отворите са привременим профилом"
+        "mercury-about-project": "{ -brand-short-name } је независан прегледач који одржавају <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 и сарадници</label>, заснован на отвореном изворном коду организације <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> и њених <label data-l10n-name=\"community-creditsLink\">сарадника</label>. { -brand-short-name } није повезан са организацијом Mozilla, нити га она спонзорише или одобрава.",
+        "desktop-action-open-temp-profile": "Отворите са привременим профилом",
+        "mercury-langpack-description": "Језички пакет за Mercury",
+        "mercury-logo-copyright": "Логотипи Mercury © Alex313031."
       }
     },
     "sv-SE": {
-      "status": "machine-draft",
-      "target": "sv-SE",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } är utvecklad av Alex313031 och <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, en <label data-l10n-name=\"community-creditsLink\">global gemenskap</label> som arbetar tillsammans för att hålla webben öppen, offentlig och tillgänglig för alla.",
-        "desktop-action-open-temp-profile": "Öppna med en tillfällig profil"
+        "mercury-about-project": "{ -brand-short-name } är en oberoende webbläsare som underhålls av <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 och bidragsgivare</label>, baserad på öppen källkod från <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> och dess <label data-l10n-name=\"community-creditsLink\">bidragsgivare</label>. { -brand-short-name } är inte knuten till, sponsrad eller godkänd av Mozilla.",
+        "desktop-action-open-temp-profile": "Öppna med en tillfällig profil",
+        "mercury-langpack-description": "Språkpaket för Mercury",
+        "mercury-logo-copyright": "Mercurys logotyper © Alex313031."
       }
     },
     "szl": {
-      "status": "machine-draft",
-      "target": "pl",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } został opracowany przez Alex313031 i <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">globalną społeczność</label> współpracującą, aby sieć była otwarta, publiczna i dostępna dla wszystkich.",
-        "desktop-action-open-temp-profile": "Otwórz za pomocą profilu tymczasowego",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ nie wie, jak komunikować się z serwerem.",
-        "blockedByCORP": "ZXQ003ZXQ nie załadował tej strony, ponieważ wygląda na to, że konfiguracja zabezpieczeń nie jest zgodna z poprzednią stroną."
+        "mercury-about-project": "{ -brand-short-name } je niyzależnōm przeglōndarkōm, co ô niōm dbajōm <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 i spōłtwōrcy</label>, ôpartōm na ôtwartym źrōdłowym kodzie ôd <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> i jij <label data-l10n-name=\"community-creditsLink\">spōłtwōrcōw</label>. { -brand-short-name } niy je powiōnzany z Mozillōm, ani niy je bez Mozilla sponsorowany czy ôficjalnie popiyrany.",
+        "desktop-action-open-temp-profile": "Ôtwōrz ze tymczasowym profilã",
+        "mercury-langpack-description": "Paket godki Mercury",
+        "mercury-logo-copyright": "Logotypy Mercury © Alex313031."
       }
     },
     "ta": {
-      "status": "machine-draft",
-      "target": "ta",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ஆனது Alex313031 மற்றும் <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, ஒரு <label data-l10n-name=\"community-creditsLink\">உலகளாவிய சமூகம்</label> இணைந்து வலையை திறந்ததாகவும், பொது மற்றும் அனைவருக்கும் அணுகக்கூடியதாகவும் வைத்திருக்கும் வகையில் உருவாக்கப்பட்டுள்ளது.",
+        "mercury-about-project": "{ -brand-short-name } என்பது <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 மற்றும் பங்களிப்பாளர்களால்</label> பராமரிக்கப்படும் ஒரு சுயாதீன உலாவியாகும். இது <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> மற்றும் அதன் <label data-l10n-name=\"community-creditsLink\">பங்களிப்பாளர்களின்</label> திறந்த மூலக் குறியீட்டை அடிப்படையாகக் கொண்டது. { -brand-short-name } Mozilla உடன் இணைக்கப்பட்டதல்ல; Mozilla இதற்கு நிதியுதவியோ அதிகாரப்பூர்வ ஒப்புதலோ வழங்கவில்லை.",
         "desktop-action-open-temp-profile": "தற்காலிக சுயவிவரத்துடன் திறக்கவும்",
-        "fileNotFound": "%S இல் உள்ள கோப்பைக் கண்டுபிடிக்க முடியவில்லை.",
-        "unknownProtocolFound": "Mercuryக்கு இந்த முகவரியை எவ்வாறு திறப்பது என்று தெரியவில்லை, ஏனெனில் பின்வரும் நெறிமுறைகளில் ஒன்று (%S) எந்த நிரலுடனும் தொடர்புபடுத்தப்படவில்லை அல்லது இந்தச் சூழலில் அனுமதிக்கப்படவில்லை.",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ சேவையகத்துடன் எவ்வாறு தொடர்புகொள்வது என்று தெரியவில்லை.",
-        "blockedByCORP": "ZXQ003ZXQ இந்தப் பக்கத்தை ஏற்றவில்லை, ஏனெனில் பாதுகாப்பு உள்ளமைவு முந்தைய பக்கத்துடன் பொருந்தவில்லை.",
-        "networkProtocolError": "ZXQ003ZXQ சரிசெய்ய முடியாத நெட்வொர்க் நெறிமுறை மீறலைச் சந்தித்துள்ளது."
+        "mercury-langpack-description": "Mercury மொழித் தொகுப்பு",
+        "mercury-logo-copyright": "Mercury சின்னங்கள் © Alex313031."
       }
     },
     "te": {
-      "status": "machine-draft",
-      "target": "te",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name }ను రూపొందించినది Alex313031 మరియు <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, వీరు జాలాన్ని స్వేచ్ఛగా, బహిరంగంగా, అందరికీ అందుబాటులో ఉంచేందుకు కలిసి కృషి చేస్తున్న <label data-l10n-name=\"community-creditsLink\">ప్రపంచవ్యాప్త సముదాయం</label>.",
+        "mercury-about-project": "{ -brand-short-name } అనేది <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 మరియు సహకారులు</label> నిర్వహించే స్వతంత్ర విహారిణి. ఇది <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> మరియు దాని <label data-l10n-name=\"community-creditsLink\">సహకారుల</label> బహిరంగ మూల కోడ్ ఆధారంగా రూపొందించబడింది. { -brand-short-name }కి Mozillaతో అనుబంధం లేదు; Mozilla దీన్ని ప్రాయోజితం చేయదు లేదా ఆమోదించదు.",
         "desktop-action-open-temp-profile": "తాత్కాలిక ప్రొఫైల్‌తో తెరవండి",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ సర్వర్‌తో ఎలా కమ్యూనికేట్ చేయాలో తెలియదు.",
-        "blockedByCORP": "ZXQ003ZXQ ఈ పేజీని లోడ్ చేయలేదు ఎందుకంటే భద్రతా కాన్ఫిగరేషన్ మునుపటి పేజీకి సరిపోలడం లేదు.",
-        "networkProtocolError": "ZXQ003ZXQ రిపేర్ చేయలేని నెట్‌వర్క్ ప్రోటోకాల్ ఉల్లంఘనను ఎదుర్కొంది."
+        "mercury-langpack-description": "Mercury భాషా ప్యాక్",
+        "mercury-logo-copyright": "Mercury లోగోలు © Alex313031."
       }
     },
     "tg": {
-      "status": "machine-draft",
-      "target": "tg",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } аз ҷониби Alex313031 ва <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">як ҷомеаи ҷаҳонӣ</label>, ки барои боз, оммавӣ ва барои ҳама дастрас нигоҳ доштани веб якҷоя кор мекунад, таҳия шудааст.",
-        "desktop-action-open-temp-profile": "Бо профили муваққатӣ кушоед"
+        "mercury-about-project": "{ -brand-short-name } браузери мустақилест, ки аз ҷониби <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ва саҳмгузорон</label> нигоҳдорӣ мешавад ва ба рамзи сарчашмаи кушодаи <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ва <label data-l10n-name=\"community-creditsLink\">саҳмгузорони он</label> асос ёфтааст. { -brand-short-name } бо Mozilla робитаи ташкилӣ надорад ва аз ҷониби Mozilla маблағгузорӣ ё тасдиқ намешавад.",
+        "desktop-action-open-temp-profile": "Бо профили муваққатӣ кушоед",
+        "mercury-langpack-description": "Бастаи забонии Mercury",
+        "mercury-logo-copyright": "Нишонҳои Mercury © Alex313031."
       }
     },
     "th": {
-      "status": "machine-draft",
-      "target": "th",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } ได้รับการพัฒนาโดย Alex313031 และ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ซึ่งเป็น <label data-l10n-name=\"community-creditsLink\">ชุมชนระดับโลก</label>ที่ทำงานร่วมกันเพื่อให้เว็บเปิดกว้าง เปิดเผยต่อสาธารณะ และทุกคนสามารถเข้าถึงได้",
-        "desktop-action-open-temp-profile": "เปิดด้วยโปรไฟล์ชั่วคราว"
+        "mercury-about-project": "{ -brand-short-name } เป็นเบราว์เซอร์อิสระที่ดูแลโดย <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 และผู้มีส่วนร่วม</label> โดยอาศัยโค้ดโอเพนซอร์สจาก <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> และ<label data-l10n-name=\"community-creditsLink\">ผู้มีส่วนร่วมของ Mozilla</label> { -brand-short-name } ไม่ได้มีความเกี่ยวข้องในเชิงองค์กรกับ Mozilla และไม่ได้รับการสนับสนุนทางการเงินหรือการรับรองจาก Mozilla",
+        "desktop-action-open-temp-profile": "เปิดด้วยโปรไฟล์ชั่วคราว",
+        "mercury-langpack-description": "ชุดภาษา Mercury",
+        "mercury-logo-copyright": "โลโก้ Mercury © Alex313031."
       }
     },
     "tl": {
-      "status": "machine-draft",
-      "target": "tl",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "Ang { -brand-short-name } ay binuo ni Alex313031 at <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, isang <label data-l10n-name=\"community-creditsLink\">pandaigdigang komunidad</label> na nagtutulungan upang panatilihing bukas, pampubliko at naa-access ng lahat ang Web.",
+        "mercury-about-project": "{ -brand-short-name } ay isang independiyenteng browser na pinapanatili nina <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 at mga tagapag-ambag</label>, batay sa open-source na code mula sa <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> at sa mga <label data-l10n-name=\"community-creditsLink\">tagapag-ambag nito</label>. Ang { -brand-short-name } ay hindi kaanib ng Mozilla at hindi nito pinopondohan o opisyal na ineendorso.",
         "desktop-action-open-temp-profile": "Buksan gamit ang isang pansamantalang profile",
-        "clientSocketMisconfiguration": "Hindi alam ng ZXQ003ZXQ kung paano makipag-usap sa server.",
-        "blockedByCORP": "Hindi na-load ng ZXQ003ZXQ ang page na ito dahil mukhang hindi tumutugma ang configuration ng seguridad sa nakaraang page."
+        "mercury-langpack-description": "Language pack ng Mercury",
+        "mercury-logo-copyright": "Mga logo ng Mercury © Alex313031."
       }
     },
     "tr": {
-      "status": "machine-draft",
-      "target": "tr",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name }, Alex313031 ve Web'i açık, kamusal ve herkes için erişilebilir tutmak için birlikte çalışan <label data-l10n-name=\"community-creditsLink\">küresel bir topluluk</label> olan <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> tarafından geliştirilmiştir.",
-        "desktop-action-open-temp-profile": "Geçici bir profille aç"
+        "mercury-about-project": "{ -brand-short-name }, <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ve katkıda bulunanlar</label> tarafından sürdürülen, <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ve <label data-l10n-name=\"community-creditsLink\">katkıda bulunanlarının</label> açık kaynak kodunu temel alan bağımsız bir tarayıcıdır. { -brand-short-name }, Mozilla ile bağlantılı değildir; Mozilla tarafından desteklenmez, finanse edilmez veya onaylanmaz.",
+        "desktop-action-open-temp-profile": "Geçici bir profille aç",
+        "mercury-langpack-description": "Mercury dil paketi",
+        "mercury-logo-copyright": "Mercury logoları © Alex313031."
       }
     },
     "trs": {
-      "status": "machine-draft",
-      "target": "es",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } es desarrollado por Alex313031 y <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, una <label data-l10n-name=\"community-creditsLink\">comunidad global</label> que trabaja en conjunto para mantener la Web abierta, pública y accesible para todos.",
-        "desktop-action-open-temp-profile": "Abrir con un perfil temporal",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ no sabe cómo comunicarse con el servidor.",
-        "blockedByCORP": "ZXQ003ZXQ no cargó esta página porque parece que la configuración de seguridad no coincide con la página anterior."
+        "mercury-about-project": "{ -brand-short-name } huin 'ngo navegador hiaj sun ni'ñanj, ni <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 ni nej duguî' rugûñu'unj</label> nagi'iaj nako' ma. Gi'hiaj ma 'ngà si kodigo fuente hua nayi'nïn' <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> ni <label data-l10n-name=\"community-creditsLink\">nej duguî' rugûñu'unj ngà</label>. { -brand-short-name } nitaj si huin sa nikaj Mozilla, ni Mozilla nu rugûñu'unj ma 'ngà san'anj ni nu ga' si nuguan' da' dugumî ma.",
+        "desktop-action-open-temp-profile": "Na'nïn' nga perfil nï' da' güi",
+        "mercury-langpack-description": "Paquete nánj nï' Mercury",
+        "mercury-logo-copyright": "Ngun' Mercury © Alex313031."
       }
     },
     "uk": {
-      "status": "machine-draft",
-      "target": "uk",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } розроблено Alex313031 і <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">всесвітньою спільнотою</label>, яка працює разом, щоб зберегти Інтернет відкритим, загальнодоступним і доступним для всіх.",
-        "desktop-action-open-temp-profile": "Відкрити за допомогою тимчасового профілю"
+        "mercury-about-project": "{ -brand-short-name } — незалежний браузер, який підтримують <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 та учасники проєкту</label>, заснований на відкритому коді <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> та її <label data-l10n-name=\"community-creditsLink\">учасників</label>. { -brand-short-name } не пов’язаний із Mozilla, не спонсорується й не схвалений Mozilla.",
+        "desktop-action-open-temp-profile": "Відкрити за допомогою тимчасового профілю",
+        "mercury-langpack-description": "Мовний пакунок Mercury",
+        "mercury-logo-copyright": "Логотипи Mercury © Alex313031."
       }
     },
     "ur": {
-      "status": "machine-draft",
-      "target": "ur",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } کو Alex313031 اور <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> نے تیار کیا ہے، جو کہ ایک <label data-l10n-name=\"community-creditsLink\">عالمی برادری</label> ویب کو کھلا، عوامی اور ہر کسی کے لیے قابل رسائی رکھنے کے لیے مل کر کام کر رہی ہے۔",
+        "mercury-about-project": "{ -brand-short-name } ایک آزاد براؤزر ہے جس کی دیکھ بھال <label data-l10n-name=\"mercury-projectLink\">Alex313031، gz83 اور معاونین</label> کرتے ہیں۔ یہ <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> اور اس کے <label data-l10n-name=\"community-creditsLink\">معاونین</label> کے اوپن سورس کوڈ پر مبنی ہے۔ { -brand-short-name } کا Mozilla سے کوئی تنظیمی تعلق نہیں، اور Mozilla نہ اس کی مالی سرپرستی کرتا ہے اور نہ ہی اس کی توثیق کرتا ہے۔",
         "desktop-action-open-temp-profile": "ایک عارضی پروفائل کے ساتھ کھولیں۔",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ سرور کے ساتھ بات چیت کرنے کا طریقہ نہیں جانتا ہے۔",
-        "blockedByCORP": "ZXQ003ZXQ نے اس صفحہ کو لوڈ نہیں کیا کیونکہ ایسا لگتا ہے کہ سیکیورٹی کی ترتیب پچھلے صفحہ سے مماثل نہیں ہے۔"
+        "mercury-langpack-description": "Mercury زبان پیک",
+        "mercury-logo-copyright": "Mercury کے لوگو © Alex313031."
       }
     },
     "uz": {
-      "status": "machine-draft",
-      "target": "uz",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } Alex313031 va <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> tomonidan ishlab chiqilgan, <label data-l10n-name=\"community-creditsLink\">global hamjamiyat</label> Internetni ochiq, ommaviy va hamma foydalanishi mumkin bo‘lgan holda saqlash uchun birgalikda ishlaydi.",
+        "mercury-about-project": "{ -brand-short-name } — <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 va hissa qoʻshuvchilar</label> tomonidan qoʻllab-quvvatlanadigan, <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> va uning <label data-l10n-name=\"community-creditsLink\">hissa qoʻshuvchilari</label> ochiq manba kodiga asoslangan mustaqil brauzer. { -brand-short-name } Mozilla bilan tashkiliy jihatdan bogʻliq emas, Mozilla unga homiylik qilmaydi va uni rasman maʼqullamaydi.",
         "desktop-action-open-temp-profile": "Vaqtinchalik profil bilan oching",
-        "clientSocketMisconfiguration": "ZXQ003ZXQ server bilan qanday bog'lanishni bilmaydi.",
-        "blockedByCORP": "ZXQ003ZXQ bu sahifani yuklamadi, chunki xavfsizlik konfiguratsiyasi oldingi sahifaga mos kelmaydi.",
-        "networkProtocolError": "ZXQ003ZXQ tuzatib bo'lmaydigan tarmoq protokoli buzilishiga duch keldi."
+        "mercury-langpack-description": "Mercury til to‘plami",
+        "mercury-logo-copyright": "Mercury logotiplari © Alex313031."
       }
     },
     "vi": {
-      "status": "machine-draft",
-      "target": "vi",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } được phát triển bởi Alex313031 và <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, một <label data-l10n-name=\"community-creditsLink\">cộng đồng toàn cầu</label> cùng hợp tác để giữ cho Web luôn mở, công khai và có thể truy cập được đối với mọi người.",
-        "desktop-action-open-temp-profile": "Mở bằng hồ sơ tạm thời"
+        "mercury-about-project": "{ -brand-short-name } là trình duyệt độc lập do <label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 và những người đóng góp</label> duy trì, dựa trên mã nguồn mở của <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> và những <label data-l10n-name=\"community-creditsLink\">người đóng góp của họ</label>. { -brand-short-name } không có quan hệ liên kết với Mozilla, không được Mozilla tài trợ hoặc bảo chứng.",
+        "desktop-action-open-temp-profile": "Mở bằng hồ sơ tạm thời",
+        "mercury-langpack-description": "Gói ngôn ngữ Mercury",
+        "mercury-logo-copyright": "Biểu trưng Mercury © Alex313031."
       }
     },
     "xh": {
-      "status": "machine-draft",
-      "target": "xh",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } iphuhliswe ngu Alex313031 kunye <label data-l10n-name=\"community-mozillaLink\">Mozilla</label>, <label data-l10n-name=\"community-creditsLink\">uluntu lwehlabathi</label> olusebenza kunye ukugcina iWeb ivuliwe, esidlangalaleni kwaye ifikeleleka kumntu wonke.",
+        "mercury-about-project": "{ -brand-short-name } sisikhangeli esizimeleyo esigcinwa ngu<label data-l10n-name=\"mercury-projectLink\">Alex313031, gz83 nabathathi-nxaxheba</label>, esisekelwe kwikhowudi yomthombo ovulekileyo ka<label data-l10n-name=\"community-mozillaLink\">Mozilla</label> kunye <label data-l10n-name=\"community-creditsLink\">nabathathi-nxaxheba bayo</label>. { -brand-short-name } ayinxulumananga neMozilla, ayixhaswa ngemali yiMozilla kwaye ayivunywanga ngokusemthethweni yiMozilla.",
         "desktop-action-open-temp-profile": "Vula ngeprofayile yethutyana",
-        "clientSocketMisconfiguration": "I-ZXQ003ZXQ ayiyazi indlela yokunxibelelana nomncedisi.",
-        "blockedByCORP": "ZXQ003ZXQ ayilayishanga eli phepha kuba likhangeleka ngathi ubumbeko lokhuseleko aluhambelani nephepha elidlulileyo.",
-        "networkProtocolError": "I-ZXQ003ZXQ ifumene ukuphulwa kweprotocol yenethiwekhi engenakulungiswa."
+        "mercury-langpack-description": "Ipakethi yolwimi ye-Mercury",
+        "mercury-logo-copyright": "Iilogo ze-Mercury © Alex313031."
       }
     },
     "zh-CN": {
-      "status": "reviewed",
-      "target": "zh-CN",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } 由 Alex313031 与 <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> 共同打造。Mozilla 是一个<label data-l10n-name=\"community-creditsLink\">全球社区</label>，携手致力于让互联网保持开放、公开且人人可用。",
+        "mercury-about-project": "{ -brand-short-name } 是由 <label data-l10n-name=\"mercury-projectLink\">Alex313031、gz83 及贡献者</label>维护的独立浏览器，基于 <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> 及其<label data-l10n-name=\"community-creditsLink\">贡献者</label>的开源代码。{ -brand-short-name } 与 Mozilla 无隶属或合作关系，未获得 Mozilla 的赞助或认可。",
         "desktop-action-open-temp-profile": "使用临时用户配置文件打开",
-        "fileNotFound": "Mercury 无法在 %S 找到该文件。",
-        "unknownProtocolFound": "Mercury 不知道如何打开这个地址，因为协议 (%S) 未与任何程序关联，或此环境下不可打开该协议的地址。",
-        "connectionFailure": "Mercury 无法建立到 %S 服务器的连接。",
-        "redirectLoop": "Mercury 检测到该服务器正在将指向此网址的请求无限循环重定向。",
-        "clientSocketMisconfiguration": "Mercury 不知道如何与该服务器通信。",
-        "netOffline": "Mercury 正处于脱机模式，不能浏览网络。",
-        "deniedPortAccess": "此网址使用了一个通常用于网络浏览以外目的的端口。出于安全原因，Mercury 取消了该请求。",
-        "proxyResolveFailure": "Mercury 无法找到您指定的代理服务器。",
-        "proxyConnectFailure": "Mercury 尝试与您指定的代理服务器连接时被拒绝。",
-        "sslv3Used": "Mercury 无法保证您在 %S 上的数据安全性，因为它使用 SSLv3，一个目前安全性欠佳的安全协议。",
-        "blockedByCORP": "Mercury 未加载此页面，因为其安全配置与上个页面似乎不一致。",
-        "networkProtocolError": "Mercury 遇到一个无法修复的网络协议违规。"
+        "mercury-langpack-description": "Mercury 语言包",
+        "mercury-logo-copyright": "Mercury 图标版权归 Alex313031 所有。"
       }
     },
     "zh-TW": {
-      "status": "reviewed",
-      "target": "zh-TW",
+      "reviewedMessages": {},
       "messages": {
-        "community-2": "{ -brand-short-name } 由 Alex313031 與 <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> 共同打造。Mozilla 是個<label data-l10n-name=\"community-creditsLink\">全球性社群</label>。我們一起努力讓網路保持開放，任誰都可隨意使用。",
+        "mercury-about-project": "{ -brand-short-name } 是由 <label data-l10n-name=\"mercury-projectLink\">Alex313031、gz83 與貢獻者</label>維護的獨立瀏覽器，以 <label data-l10n-name=\"community-mozillaLink\">Mozilla</label> 及其<label data-l10n-name=\"community-creditsLink\">貢獻者</label>的開放原始碼為基礎。{ -brand-short-name } 與 Mozilla 無隸屬或合作關係，未獲 Mozilla 贊助或背書。",
         "desktop-action-open-temp-profile": "使用暫時使用者設定檔開啟",
-        "fileNotFound": "Mercury 找不到檔案 %S。",
-        "unknownProtocolFound": "Mercury 不知道如何開啟此網址，因為下列通訊協定當中的某個通訊協定 (%S) 未與任何程式關聯，或不被允許在此環境中使用。",
-        "connectionFailure": "Mercury 無法與伺服器 %S 建立連線。",
-        "redirectLoop": "Mercury 發現伺服器要將此網址重新導向的要求無法完成。",
-        "clientSocketMisconfiguration": "Mercury 不知道如何與伺服器通訊。",
-        "netOffline": "Mercury 正處於離線模式，無法瀏覽網路。",
-        "deniedPortAccess": "此網址所用的通訊埠 (Port) 通常不是用於網路瀏覽。為了安全性考量，Mercury 已經取消連線要求。",
-        "proxyResolveFailure": "Mercury 找不到您所設定的 Proxy 伺服器。",
-        "proxyConnectFailure": "Mercury 無法與您設定的 Proxy 伺服器連線。",
-        "sslv3Used": "Mercury 無法保證您在 %S 的資料安全，因為此網站使用 SSLv3 通訊協定，這個協定已不再安全。",
-        "blockedByCORP": "因為此頁面的安全性設定與前一頁不符，Mercury 並未載入此頁面。",
-        "networkProtocolError": "Mercury 遇到了違反通訊協定的情況，無法修復。"
+        "mercury-langpack-description": "Mercury 語言套件",
+        "mercury-logo-copyright": "Mercury 圖示版權歸 Alex313031 所有。"
       }
     }
-  }
+  },
+  "reviewPolicy": "Human review must identify a reviewer and date and bind the exact source and translation hashes. Earlier unsubstantiated review flags were cleared on 2026-12-28; translations were preserved."
 }

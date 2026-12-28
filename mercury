@@ -25,6 +25,7 @@ COMMANDS = {
     ('source', 'tip'): ('source', ('tip',), 'Restore the checkout to a remote development branch'),
     ('source', 'reset'): ('source', ('reset',), 'Discard changes and restore the current revision'),
     ('source', 'clean'): ('source', ('clean',), 'Restore pinned Firefox and remove source-tree build outputs'),
+    ('source', 'export'): ('source', ('export',), 'Export committed Mercury sources and release source records'),
     ('l10n', 'prepare'): ('prepare_l10n', (), 'Prepare a pinned localization workspace'),
     ('l10n', 'repack'): ('repackage_locales', (), 'Repackage localized releases'),
     ('l10n', 'locales'): ('l10n.locale_manager', (), 'Inspect and validate localization data'),
@@ -44,7 +45,7 @@ def print_help(prefix=(), *, stream=None):
     if not prefix:
         print("Run 'mercury --version' for the pinned Firefox version.", file=stream)
     if prefix == ("source",):
-        print("\nWARNING: source commands discard checkout changes; read their help first.", file=stream)
+        print("\nWARNING: source maintenance commands discard checkout changes; export is read-only.", file=stream)
 
 
 def main(argv=None):

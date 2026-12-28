@@ -103,8 +103,14 @@ performs the browser build and records its inputs; `package` requires that
 completed build record and creates the platform output.
 
 For later builds from the same prepared checkout, repeat `build` and `package`.
-After changing patches or configuration, rerun `setup` with the intended
-profile before building. Native Windows/macOS also need the
+After changing a mozconfig or an overlay file, rerun `setup` with the intended
+profile before building. If you change a patch that is already applied, `setup`
+does not migrate the old patch automatically. Run `setup --check` with the
+intended profile; if it reports a conflict, save your changes and artifacts,
+restore the pinned Firefox baseline, then rerun `setup`. See
+[source restoration](#restore-or-update-firefox-sources) for cleanup scope.
+
+Native Windows/macOS also need the
 [native PGO preparation](#build-native-windows-and-macos-releases) below before
 selecting `--win`, `--mac`, or `--mac-arm`.
 
@@ -383,14 +389,22 @@ localization workspace described below, and set `L10NBASEDIR`:
 ```
 
 This requires an en-US base archive and its `.mercury.json` record, plus the
-Debian dependencies in [BUILDING.md](BUILDING.md). `DEB_ARCH` overrides
-archive-based architecture detection; `DEB_BUILD_NUMBER` defaults to `1`.
+Debian dependencies in [BUILDING.md](BUILDING.md). Architecture is detected from
+the archive. Optional `DEB_ARCH` explicitly selects an architecture that must
+match that detection; a conflicting value is rejected. `DEB_BUILD_NUMBER`
+defaults to `1`.
 
 ## Prepare translations and generate language packs
 
 First select the intended browser profile with `setup`. This example assumes
 the Windows cross profile above is selected. `--platform` describes the target
 browser, even when the host is Linux.
+
+For release candidates, complete the selected languages' translation review
+before preparing the workspace. Follow the
+[review workflow](LOCALIZATION.md#maintaining-translations-and-upgrading-firefox)
+and freeze the catalog, including its review records. Draft generation remains
+available for development; later catalog edits require a new workspace and output.
 
 Obtain the separate [Firefox localization repository](https://github.com/mozilla-l10n/firefox-l10n)
 at the commit pinned by Mercury. For a new local source repository, run this
@@ -534,6 +548,25 @@ commands just to change CPU variants. A development revision or
 `FIREFOX_REVISION` override still needs matching release pins and migrated
 patches before Mercury can build it. See [GIT_SETUP.md](GIT_SETUP.md).
 
+## Export release sources
+
+After committing the reviewed release inputs, export to a new directory outside
+Mercury. This command reads Mercury's Git commit; it does not clean Firefox,
+compile, download or upload anything.
+
+```bash
+./mercury source export /path/to/staging/sources-162.0.2
+```
+
+The result contains a Mercury source TAR, `SOURCE-RECORD.json` with exact
+Mercury/Firefox/l10n revisions, and `SHA256SUMS`. Dirty public files are rejected
+so uncommitted changes are not silently lost from the release source snapshot.
+Known private paths, including `mozconfigs/ga`, are excluded. Audit tracked files
+before committing; exclusions are not a general secret scanner. Publish the
+source archive and record with matching binaries and accessible pinned upstream
+sources. Include any further changes made outside Mercury. See
+[RELEASING.md](RELEASING.md#source-availability-and-notices).
+
 ## Command reference
 
 Run `./mercury <command> --help` for accepted arguments.
@@ -556,6 +589,7 @@ Run `./mercury <command> --help` for accepted arguments.
 | `source reset` | Discard changes and restore the current Firefox revision. |
 | `source clean` | Restore pinned Firefox and remove all source-tree outputs; supports `--dry-run`. |
 | `source tip` | Restore a Firefox development branch. |
+| `source export` | Export committed Mercury sources and pinned release source records. |
 | `l10n prepare` | Create a validated Mercury translation workspace. |
 | `l10n repack` | Generate localized packages or language-pack XPIs. |
 | `l10n locales` | Inspect locales and manage translation workspaces. |

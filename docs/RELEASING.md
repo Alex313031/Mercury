@@ -65,6 +65,27 @@ as one release set:
   [macOS](../build-config/macos-cross.json) toolchain locks used by the build.
 - [Localization inputs](LOCALIZATION.md#inputs-and-directories): translation
   catalog, generator, and patched English references.
+- [Privacy notice](PRIVACY.md), [source instructions](SOURCE_CODE.md), MPL text,
+  and retained upstream/component notices. Update the source instructions when
+  changing the pinned Firefox or localization revision.
+
+For releases that include external locales, select them and complete their
+[translation reviews](LOCALIZATION.md#maintaining-translations-and-upgrading-firefox)
+before preparing the localization workspace. Check the records and save a review
+sheet, replacing the example locales with the release selection:
+
+```bash
+./mercury l10n locales review-status --translations l10n/translations.json \
+  --locales zh-CN zh-TW --require-reviewed \
+  --output /path/to/staging/translation-review.tsv
+```
+
+Omit `--locales` to check the entire external-locale catalog. Current review
+counts come from this command, not from a status snapshot in this guide. Once
+the selected messages pass, commit and freeze the release inputs, including
+review records, before preparing the workspace and building. Adding a review
+record later changes the catalog hash and requires a new localization workspace
+and output directory. Draft preparation remains available for development.
 
 Use separate Firefox checkouts or worktrees for concurrent variants. Set
 `MOZ_SRC_DIR` explicitly for each command sequence. All release profiles have
@@ -175,10 +196,14 @@ full repacks still require the original base and sidecar. Changed inputs need
 a new destination. See [LOCALIZATION.md](LOCALIZATION.md) for validation,
 resume rules, and the optional multi-locale route.
 
-The localization manifest distinguishes reviewed Mercury messages from machine
-drafts; this status does not apply to all Mozilla translations in the package.
-Publish that manifest with localization artifacts and describe draft status
-accurately in the release notes.
+The localization manifest records Mercury review per message in
+`reviewed_mercury_messages`. Every external locale must supply all four Mercury
+delta messages; newly generated drafts are not automatically reviewed. The
+`adapted_upstream_fallbacks` column reports gaps in the small set of upstream
+resources Mercury adapts. Upstream coverage counts come from the XPI's merge
+index and say `not-recorded` if unavailable; they are not a count of visible
+English text. Preserve these records with the artifacts. Check independent-project
+and trademark wording with native speakers before claiming translation review.
 
 ## Optional Debian and portable formats
 
@@ -203,6 +228,42 @@ Commands and dependencies are in
 [additional package formats](CLI.md#find-packages-and-create-additional-formats)
 and [BUILDING.md](BUILDING.md#prerequisites).
 
+## Source availability and notices
+
+Export the committed release inputs selected above into a new directory outside
+the checkout:
+
+```bash
+./mercury source export /path/to/staging/sources-162.0.2
+```
+
+For Mercury releases, publish the resulting source TAR, `SOURCE-RECORD.json` and
+`SHA256SUMS` alongside the matching binaries. This record format is a project
+convention; [SOURCE_CODE.md](SOURCE_CODE.md) distinguishes it from licence
+obligations. The record identifies the exact Mercury, Firefox and localization
+commits. Keep the pinned upstream sources accessible to recipients,
+or distribute their source archives too. Include any additional Firefox or
+localization changes made outside the recorded Mercury recipe. A generic link to
+the latest branch or a build checksum is not a substitute for corresponding source.
+
+Export rejects uncommitted public changes and excludes known private paths such
+as `mozconfigs/ga`. Audit tracked files before committing: this is not a general
+secret scanner. Do not add SDKs, downloaded toolchains, signing keys, credentials
+or browser profiles to the release source archive. Nothing is uploaded by this
+command, and the export does not assert that an arbitrary binary matches it.
+
+Setup copies the privacy notice, source instructions and MPL text into the
+application's `distribution/` directory. Language packs carry the same files in
+`browser/`. Package validation rejects missing or stale notices. The About dialog
+links to Mercury's privacy notice; `about:license` and upstream translation credits
+remain available. These distributed notices are build inputs: changing them
+requires updated preparation and, for application packages or full localized
+repacks, refreshed base build/package records. If only these notices changed,
+`--langpacks-only` needs `setup` and a new XPI output directory, without a full
+browser build. Follow the [input-change rules](BUILDING.md#build-records-and-input-changes)
+for workspace reuse and other changes.
+Verify the hosted notice URL before publishing each release.
+
 ## Keep release records
 
 | Artifact set | Records to retain |
@@ -211,6 +272,8 @@ and [BUILDING.md](BUILDING.md#prerequisites).
 | Localization batches | `mercury-inputs.json`, `.mercury-repackage.json`, `localization-manifest.tsv`, and `SHA256SUMS`, together with the locale directories |
 | Portable packages | Each output's `.mercury.json`, retaining the original package records |
 | Debian packages | The input archive and provenance, packaging parameters, and output checksums |
+| Corresponding sources | Mercury source TAR, `SOURCE-RECORD.json`, source checksums, pinned upstream source access, and any additional downstream edits |
+| Acceptance | Translation review TSV and reviewer records; OS/CPU, package hashes, tester, date and result for each runtime check |
 
 Keep localization directory structure and filenames intact when archiving a
 batch, including the hidden `.mercury-repackage.json` file. Its records refer
@@ -228,6 +291,12 @@ for changes that require rebuilding, repackaging, or a new localization run.
 
 Before uploading the selected release artifacts:
 
+Repeat the translation review check from
+[input freezing](#freeze-inputs-and-isolate-variants) for the same selected locales
+and unchanged catalog. If it needs corrections, update the inputs and regenerate
+the affected localization outputs before publication. Fluent validity alone does
+not establish the accuracy of attribution in each language.
+
 1. Match release pins, source changes, CPU profiles, toolchain locks, build
    records, and package sidecars to the audited Mercury revision. Keep English
    bases separate from localized outputs.
@@ -240,18 +309,25 @@ Before uploading the selected release artifacts:
 4. Check fresh and existing profiles, locale switching and restart, About and
    network-error pages, and package-specific behavior. For Debian, check desktop
    entries and the temporary-profile action; for portable ZIPs, check the
-   launcher and separate user-data directory.
+   launcher and separate user-data directory. Inspect application/installer/icons,
+   first-run screens, Settings and developer tools; verify the privacy link,
+   packaged notices, external-product attribution, text wrapping, keyboard access,
+   screen readers and right-to-left text. Capture actual network connections with
+   the reviewed default configuration and compare them with the privacy notice.
 5. Inspect the actual signing state and record target-OS launch results. State
    the absence of certificate signing and notarization accurately; payload
    inspection with `7zz`/`7z` does not certify these properties.
 6. Generate and publish checksums for all final uploaded packages and metadata.
    Localization `SHA256SUMS` files cover their own batch artifacts, not the
-   entire release. Include provenance sidecars and localization review status.
+   entire release. Include provenance sidecars, localization review status and
+   corresponding source records. Check that recipients can obtain each source
+   snapshot without privileged credentials.
 7. Tag the audited Mercury commit and publish the selected artifacts with notes
    describing variants, minimum requirements, validation results, and known
    limitations. Uploading and release publication are manual steps in the
    current workflow.
 
 A successful build, package check, or localization manifest is one validation
-stage. Record target-system acceptance separately; do not report unexecuted
-checks as passed.
+stage. Record target-system acceptance separately against the actual artifact
+hashes, with the tester, date, environment and result. Keep unexecuted checks
+marked pending in those release records; this guide is not an acceptance report.

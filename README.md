@@ -2,8 +2,11 @@
 
 <img src="browser/branding/mercury/default256.png" alt="Mercury logo" width="128">
 
-Mercury is a [Firefox](https://www.mozilla.org/en-US/firefox/) fork with
+Mercury is an independent fork of the [Firefox browser](https://www.mozilla.org/en-US/firefox/), with
 CPU-specific build profiles, compiler optimizations, and customized defaults.
+It is maintained by Alex313031, gz83 and contributors, and is not affiliated
+with, sponsored or endorsed by Mozilla.
+
 It aims to be a Firefox counterpart to [Thorium](https://github.com/Alex313031/Thorium),
 a [Chromium](https://www.chromium.org/) fork.
 
@@ -69,3 +72,11 @@ Mercury draws on work from [LibreWolf](https://gitlab.com/librewolf-community),
 
 See [LICENSE.md](LICENSE.md) for the Mozilla Public License 2.0. Third-party
 files retain their own license and attribution notices.
+The [documentation build icons](docs/assets/README.md) are derived from Google's
+Material Icons and use the Apache License 2.0.
+
+Mozilla, Firefox and the Firefox logo are trademarks of Mozilla.org in the U.S.
+and other countries. See the [branding guide](docs/BRANDING.md) for the distinction
+between Mercury branding, upstream credits, and references to external services.
+See the [privacy notice](docs/PRIVACY.md) for data handling and contact, and
+[source code and licences](docs/SOURCE_CODE.md) for release source access.

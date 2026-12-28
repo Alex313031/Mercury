@@ -1,18 +1,25 @@
 diff --git a/browser/locales/en-US/browser/aboutDialog.ftl b/browser/locales/en-US/browser/aboutDialog.ftl
-index 1b30273aa05f..5f8910c249d1 100644
+index 1b30273..a881beb 100644
 --- a/browser/locales/en-US/browser/aboutDialog.ftl
 +++ b/browser/locales/en-US/browser/aboutDialog.ftl
-@@ -78,7 +78,7 @@ aboutdialog-submit-feedback = Submit Feedback
+@@ -80,6 +80,15 @@ community-exp = <label data-l10n-name="community-exp-mozillaLink">{ -vendor-shor
  
- community-exp = <label data-l10n-name="community-exp-mozillaLink">{ -vendor-short-name }</label> is a <label data-l10n-name="community-exp-creditsLink">global community</label> working together to keep the Web open, public and accessible to all.
+ community-2 = { -brand-short-name } is designed by <label data-l10n-name="community-mozillaLink">{ -vendor-short-name }</label>, a <label data-l10n-name="community-creditsLink">global community</label> working together to keep the Web open, public and accessible to all.
  
--community-2 = { -brand-short-name } is designed by <label data-l10n-name="community-mozillaLink">{ -vendor-short-name }</label>, a <label data-l10n-name="community-creditsLink">global community</label> working together to keep the Web open, public and accessible to all.
-+community-2 = { -brand-short-name } is developed by Alex313031 and <label data-l10n-name="community-mozillaLink">Mozilla</label>, a <label data-l10n-name="community-creditsLink">global community</label> working together to keep the Web open, public and accessible to all.
- 
++# Mercury is maintained independently. Preserve both the upstream credit and
++# the non-affiliation statement when translating this message.
++mercury-about-project = { -brand-short-name } is an independent browser maintained by <label data-l10n-name="mercury-projectLink">Alex313031, gz83 and contributors</label>, based on open-source code from <label data-l10n-name="community-mozillaLink">Mozilla</label> and its <label data-l10n-name="community-creditsLink">contributors</label>. { -brand-short-name } is not affiliated with, sponsored or endorsed by Mozilla.
++
++mercury-logo-copyright = Mercury logos © Alex313031.
++
++# Retain Mozilla's upstream trademark attribution without changing the owner.
++mercury-upstream-trademark = Firefox and the Firefox logos are trademarks of the Mozilla Foundation.
++
  helpus = Want to help? <label data-l10n-name="helpus-donateLink">Make a donation</label> or <label data-l10n-name="helpus-getInvolvedLink">get involved!</label>
  
+ helpus-referrals2 = Want to help? <label data-l10n-name="helpus-donateLink">Make a donation</label>, <label data-l10n-name="helpus-shareFirefoxLink">share { -brand-product-name }</label>, or <label data-l10n-name="helpus-getInvolvedLink">get involved!</label>
 diff --git a/browser/locales/en-US/chrome/overrides/appstrings.properties b/browser/locales/en-US/chrome/overrides/appstrings.properties
-index a0dca5e08731..a35ab2db452c 100644
+index a0dca5e..a35ab2d 100644
 --- a/browser/locales/en-US/chrome/overrides/appstrings.properties
 +++ b/browser/locales/en-US/chrome/overrides/appstrings.properties
 @@ -3,29 +3,29 @@
@@ -67,3 +74,14 @@ index a0dca5e08731..a35ab2db452c 100644
  invalidHeaderValue=%S sent back a header with empty characters not allowed by web security standards.
 -networkProtocolError=Firefox has experienced a network protocol violation that cannot be repaired.
 +networkProtocolError=Mercury has experienced a network protocol violation that cannot be repaired.
+diff --git a/browser/locales/en-US/langpack-metadata.ftl b/browser/locales/en-US/langpack-metadata.ftl
+index 86dbc9c..fb02f07 100644
+--- a/browser/locales/en-US/langpack-metadata.ftl
++++ b/browser/locales/en-US/langpack-metadata.ftl
+@@ -10,3 +10,6 @@ langpack-creator = mozilla.org
+ # To credit multiple contributors, use a comma-delimited list.
+ # Example: Joe Solon, Suzy Solon
+ langpack-contributors = { "" }
++
++# Mercury publishes these language packs independently of Mozilla.
++mercury-langpack-description = Mercury language pack

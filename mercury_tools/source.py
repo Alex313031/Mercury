@@ -5,6 +5,8 @@
 # Copyright (c) 2026 Alex313031 and gz83.
 
 import os
+import hashlib
+import json
 import shutil
 import subprocess
 import sys
@@ -32,6 +34,64 @@ def checkout_configuration() -> tuple[str, Path]:
     )
     os.environ["MOZ_SRC_DIR"] = source
     return source, native_path(source)
+
+
+def export_source(destination_value: str) -> None:
+    from .release_config import FIREFOX_COMMIT, FIREFOX_VERSION, L10N_COMMIT
+
+    destination = native_path(destination_value).resolve()
+    if destination.exists() or destination.is_relative_to(REPOSITORY_ROOT.resolve()):
+        raise ValueError("Source export needs a new directory outside the Mercury checkout.")
+    command = ["git", "-c", "core.fsmonitor=false", "-C", str(REPOSITORY_ROOT)]
+    excluded = ("mozconfigs/ga", ".aws", ".codex", ".agents", ".env")
+    pathspec = [".", *(f":(exclude){name}" for name in excluded)]
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS="0")
+    dirty = subprocess.check_output(
+        [*command, "status", "--porcelain", "--untracked-files=all", "--", *pathspec], env=env
+    )
+    if dirty:
+        raise ValueError("Commit the reviewed Mercury changes before exporting release sources; no files were exported.")
+    revision = subprocess.check_output([*command, "rev-parse", "HEAD"], env=env, text=True).strip()
+    paths = subprocess.check_output(
+        [*command, "ls-tree", "-r", "--name-only", "-z", revision], env=env
+    ).decode().split("\0")
+    paths = [name for name in paths if name and not any(
+        name == private or name.startswith(private + "/") for private in excluded
+    )]
+    if not paths:
+        raise ValueError("No public source files are available for export.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".mercury-source-", dir=destination.parent) as directory:
+        staging = Path(directory) / "export"
+        staging.mkdir()
+        name = f"mercury-{FIREFOX_VERSION}-{revision[:12]}-source.tar"
+        archive = staging / name
+        subprocess.run(
+            [*command, "archive", "--format=tar", "--prefix=mercury/", f"--output={archive}", revision, "--", *paths],
+            check=True, env=env,
+        )
+        digest = hashlib.sha256()
+        with archive.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        record = {
+            "schemaVersion": 1,
+            "kind": "mercury-source-recipe",
+            "version": FIREFOX_VERSION,
+            "mercury": {"repository": "https://github.com/Alex313031/Mercury", "commit": revision,
+                        "archive": name, "sha256": digest.hexdigest()},
+            "firefox": {"repository": "https://github.com/mozilla-firefox/firefox", "commit": FIREFOX_COMMIT},
+            "localization": {"repository": "https://github.com/mozilla-l10n/firefox-l10n", "commit": L10N_COMMIT},
+            "excludedPrivatePaths": list(excluded),
+            "scope": "Mercury sources and recipe only. Publish matching upstream sources or accessible immutable references. Include any additional downstream edits; verify against the actual binary inputs.",
+        }
+        (staging / "SOURCE-RECORD.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        (staging / "SHA256SUMS").write_text(f"{digest.hexdigest()}  {name}\n", encoding="utf-8")
+        if destination.exists():
+            raise ValueError("Source export destination appeared during export; refusing to overwrite it.")
+        staging.rename(destination)
+    print(f"Source archive and SOURCE-RECORD.json: {destination}")
+    print("Publish them with matching binaries and verify upstream source availability. Nothing was uploaded.")
 
 
 def validate_checkout(
@@ -413,6 +473,15 @@ HELP = {
     "tip": TIP_HELP,
     "reset": RESET_HELP,
     "clean": CLEAN_HELP,
+    "export": """Usage: ./mercury source export OUTPUT_DIRECTORY
+
+Export a clean, committed Mercury source snapshot and SOURCE-RECORD.json to a
+new directory outside the checkout. Private credential/configuration paths are
+excluded. No Firefox files are changed, no build runs, and nothing is uploaded.
+This exports Mercury sources, not the full upstream Firefox/l10n trees. Publish
+matching upstream sources or accessible immutable references and any additional
+downstream modifications. See docs/SOURCE_CODE.md and docs/RELEASING.md.
+""",
 }
 
 
@@ -430,14 +499,18 @@ def main(argv=None) -> int:
     if arguments in (["--help"], ["-h"]):
         print(help_text, end="")
         return 0
-    if (action != "bootstrap" and arguments
+    if (action not in {"bootstrap", "export"} and arguments
             and not (action == "clean" and arguments == ["--dry-run"])):
         argument = arguments[0] or "<empty>"
         print(f"Unknown option: {argument}", file=sys.stderr)
         print(help_text, end="", file=sys.stderr)
         return 2
     try:
-        if action == "bootstrap":
+        if action == "export":
+            if len(arguments) != 1 or arguments[0].startswith("-"):
+                raise UsageError("source export requires an output directory")
+            export_source(arguments[0])
+        elif action == "bootstrap":
             bootstrap(target_platform(arguments))
         elif action == "sync":
             sync_checkout(

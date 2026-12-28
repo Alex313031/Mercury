@@ -21,6 +21,11 @@ is applied, including entries with an empty `roles` list.
 copying overlays, or installing a mozconfig. It can succeed with pending
 patches; it does not certify an already prepared checkout or run configure.
 
+Changing a patch that is already applied does not migrate the checkout to the
+new version. If `setup --check` reports a conflict, save changes and artifacts,
+restore the pinned Firefox baseline, and apply the new patch set. See
+[source restoration](CLI.md#restore-or-update-firefox-sources) for cleanup scope.
+
 Roles identify related changes and support specialized consumers:
 
 | Role | Current use |
@@ -42,13 +47,13 @@ The following table follows manifest order:
 | --- | --- |
 | [mercury-default-preferences.patch](../patches/firefox/mercury-default-preferences.patch) | Mercury preference defaults; see [PREFERENCES.md](PREFERENCES.md) |
 | [mercury-customizable-ui.patch](../patches/firefox/mercury-customizable-ui.patch) | Toolbar defaults and UI migrations |
-| [mercury-app-branding.patch](../patches/firefox/mercury-app-branding.patch) | Mercury title for early Windows launcher errors |
+| [mercury-app-branding.patch](../patches/firefox/mercury-app-branding.patch) | Launcher title, About identity/links, settings icons/support, and removal of Firefox's alternate Windows icon collection |
 | [mercury-onboarding-branding.patch](../patches/firefox/mercury-onboarding-branding.patch) | Mercury loading logo and reduced-motion-aware pulse; updates SCSS and both packaged CSS copies |
-| [mercury-distribution-policy.patch](../patches/firefox/mercury-distribution-policy.patch) | Package `distribution/policies.json` |
+| [mercury-distribution-policy.patch](../patches/firefox/mercury-distribution-policy.patch) | Package policies, privacy notice, source instructions and MPL text in `distribution/` |
 | [mercury-build-configuration.patch](../patches/firefox/mercury-build-configuration.patch) | Branding, product options, Firefox-compatible UA name, and Mercury profile directory |
 | [mercury-default-bookmarks.patch](../patches/firefox/mercury-default-bookmarks.patch) | Default toolbar bookmarks |
 | [mercury-windows-installer.patch](../patches/firefox/mercury-windows-installer.patch) | Installer branding, reinstall/reset identity, MSIX color, and removal of the Mozilla uninstall-survey UI |
-| [mercury-localization.patch](../patches/firefox/mercury-localization.patch) | English About attribution and network-error wording |
+| [mercury-localization.patch](../patches/firefox/mercury-localization.patch) | English Mercury delta messages, separate upstream trademark notice, and scoped network-error branding |
 | [mercury-mozilla-products-branding.patch](../patches/firefox/mercury-mozilla-products-branding.patch) | Scoped Mozilla/Firefox terms for the More from Mozilla settings page |
 | [mercury-lto-tuning.patch](../patches/firefox/mercury-lto-tuning.patch) | Raise the Clang ThinLTO import instruction limit |
 | [mercury-avx-runtime-detection.patch](../patches/firefox/mercury-avx-runtime-detection.patch) | Retain the AVX helper when BMI/BMI2 still need runtime detection |
@@ -57,7 +62,7 @@ The following table follows manifest order:
 | [mercury-devtools-branding.patch](../patches/firefox/mercury-devtools-branding.patch) | Mercury icon for the local `about:debugging` runtime; retain remote browser/channel icons |
 | [debian-package-identity.patch](../patches/firefox/debian-package-identity.patch) | Debian application/langpack identities, installation paths, and localized desktop entries |
 | [mercury-plugin-container-branding.patch](../patches/firefox/mercury-plugin-container-branding.patch) | Windows `plugin-container.exe` company metadata |
-| [mercury-langpack-identity.patch](../patches/firefox/mercury-langpack-identity.patch) | Mercury XPI names/IDs, runtime constants, and language fallback lookup |
+| [mercury-langpack-identity.patch](../patches/firefox/mercury-langpack-identity.patch) | Mercury XPI names/IDs, localized descriptions, runtime constants, and language fallback lookup |
 | [mercury-profileserver-software-rendering.patch](../patches/firefox/mercury-profileserver-software-rendering.patch) | Force software WebRender during local PGO training |
 | [mercury-windows-sfx-branding.patch](../patches/firefox/mercury-windows-sfx-branding.patch) | Windows self-extractor branding and minimum-OS message |
 
@@ -67,6 +72,10 @@ enable those release formats or features: current profiles disable the crash
 reporter, and the primary Windows release workflow produces ZIPs and full EXE
 installers. Supported outputs are described in [RELEASING.md](RELEASING.md).
 
+See [BRANDING.md](BRANDING.md) before changing names or logos. Upstream copyright
+notices and real Mozilla service names are separate from Mercury's product
+identity; a global Firefox/Mozilla replacement is inappropriate.
+
 ## Firefox source overlays
 
 [`mercury_tools/setup.py`](../mercury_tools/setup.py) owns the `FILE_OVERLAYS`
@@ -74,6 +83,9 @@ and `DIRECTORY_OVERLAYS` allowlists. These are the complete source mappings:
 
 | Mercury source | Firefox destination |
 | --- | --- |
+| `docs/PRIVACY.md` | `browser/app/distribution/mercury-privacy.md` |
+| `docs/SOURCE_CODE.md` | `browser/app/distribution/mercury-source.txt` |
+| `LICENSE.md` | `browser/app/distribution/mercury-license.txt` |
 | `app/mercury.exe.manifest` | `browser/app/mercury.exe.manifest` |
 | `app/module.ver` | `browser/app/module.ver` |
 | `app/distribution/policies.json` | `browser/app/distribution/policies.json` |
@@ -139,7 +151,9 @@ assets in the [branding source notes](../browser/branding/mercury/source/README.
 [macOS icon notes](../browser/branding/mercury/macos/README.md), and
 [Windows SFX notes](../other-licenses/7zstub/firefox/README.mercury).
 Rebuild SFX inputs when the underlying 7zstub source or Mercury resource inputs
-change. The self-extractor used by the full EXE installer is separate from
+change, and preserve the upstream `LegalCopyright=Mozilla` field. The SFX notes
+record any resource-only corrections and the exact hashes covered by each build
+attestation. The self-extractor used by the full EXE installer is separate from
 Firefox's optional downloading stub installer, which Mercury does not enable.
 
 ## Maintaining the patch set

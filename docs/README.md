@@ -30,6 +30,11 @@ Firefox and localization revisions are pinned in [release.json](../release.json)
 
 - [Patches and source overlays](PATCHES.md): patch roles, application,
   product-owned files, extension policy checks, and generated assets.
+- [Branding and attribution](BRANDING.md): independent project identity,
+  upstream notices, third-party service names, and release review.
+- [Privacy notice](PRIVACY.md): local data, third-party connections and contact.
+- [Source code and licences](SOURCE_CODE.md): corresponding source access,
+  release source records, and retained component notices.
 - [Preferences and policies](PREFERENCES.md): configuration sources, effective
   values, feature constraints, and upgrade maintenance.
 - [Debugging](DEBUGGING.md): development profiles, native and browser UI

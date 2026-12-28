@@ -40,9 +40,9 @@ BRANDING_OPTION = re.compile(
 HELP = f"""Usage: ./mercury l10n prepare SOURCE_REPOSITORY OUTPUT_DIRECTORY
 
 Create an isolated Firefox {FIREFOX_VERSION} localization checkout that covers
-every locale supported by the pinned Firefox release. Reviewed Mercury translations are
-applied where available; other locales receive explicitly identified machine
-drafts only for Mercury-owned messages. SOURCE_REPOSITORY is never modified, and
+every locale supported by the pinned Firefox release. Upstream translations are
+reused, with a small Mercury-only catalog overlaid and review status recorded per
+message. Upstream gaps are reported separately. SOURCE_REPOSITORY is never modified, and
 OUTPUT_DIRECTORY must not already exist. Run mercury setup first and set MOZ_SRC_DIR
 if the prepared Firefox checkout is not at its platform default location.
 """

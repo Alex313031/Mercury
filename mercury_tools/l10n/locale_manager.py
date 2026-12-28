@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import argparse
+import csv
+import datetime
 import hashlib
 import json
 import os
@@ -23,7 +25,7 @@ from ..release_config import FIREFOX_COMMIT, L10N_COMMIT
 EXPECTED_L10N_REVISION = L10N_COMMIT
 EXPECTED_FIREFOX_COMMIT = FIREFOX_COMMIT
 MARKER_NAME = ".mercury-l10n.json"
-MARKER_SCHEMA_VERSION = 7
+MARKER_SCHEMA_VERSION = 11
 SAFE_LOCALE = re.compile(r"^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$")
 
 PRODUCT_ALIASES = {
@@ -58,12 +60,19 @@ FTL_MESSAGES = {
     (
         "browser/browser/aboutDialog.ftl",
         "browser/aboutDialog.ftl",
-    ): ("community-2",),
+    ): ("mercury-about-project", "mercury-logo-copyright"),
     (
         "browser/browser/linuxDesktopEntry.ftl",
         "browser/linuxDesktopEntry.ftl",
     ): ("desktop-action-open-temp-profile",),
+    (
+        "browser/langpack-metadata.ftl",
+        "langpack-metadata.ftl",
+    ): ("mercury-langpack-description",),
 }
+
+UPSTREAM_TRADEMARK_KEY = "mercury-upstream-trademark"
+ABOUT_RESOURCE = "browser/browser/aboutDialog.ftl"
 
 PROPERTIES_MESSAGES = {
     (
@@ -89,17 +98,6 @@ SORTED_PRODUCT_ALIASES = {
     locale: tuple(sorted(aliases, key=len, reverse=True))
     for locale, aliases in PRODUCT_ALIASES.items()
 }
-
-MACHINE_REPLACEMENTS = (
-    ("ZXQ000ZXQ", "{ -brand-short-name }"),
-    (
-        "ZXQ001ZXQ",
-        '<label data-l10n-name="community-mozillaLink">Mozilla</label>',
-    ),
-    ("ZXQ003ZXQ", "Mercury"),
-    ("ZXQ004ZXQ", "%S"),
-    ("ZXQ005ZXQ", "SSLv3"),
-)
 
 FTL_KEYS = frozenset(key for keys in FTL_MESSAGES.values() for key in keys)
 PROPERTY_KEYS = frozenset(key for keys in PROPERTIES_MESSAGES.values() for key in keys)
@@ -149,50 +147,118 @@ def locales_for_platform(changesets: dict[str, dict], platform: str) -> list[str
 
 def load_translations(path: Path) -> dict[str, dict]:
     catalog = json.loads(path.read_text(encoding="utf-8"))
-    if (
-        not isinstance(catalog, dict)
-        or catalog.get("schemaVersion") != 2
-        or catalog.get("sourceLocale") != "en-US"
-    ):
+    if (not isinstance(catalog, dict) or catalog.get("schemaVersion") != 6
+            or catalog.get("sourceLocale") != "en-US"):
         raise ValueError(f"Unsupported translation catalog: {path}")
+    sources = catalog.get("sourceMessages")
+    if (not isinstance(sources, dict)
+            or set(sources) != {resource for resource, _reference in FTL_MESSAGES}
+            or any(not isinstance(sources[resource], dict)
+                   or set(sources[resource]) != set(keys)
+                   or any(not isinstance(value, str) or not value.strip()
+                          for value in sources[resource].values())
+                   for (resource, _reference), keys in FTL_MESSAGES.items())):
+        raise ValueError(f"Translation catalog English source messages are invalid: {path}")
     locales = catalog.get("locales")
-    if not isinstance(locales, dict):
+    if not isinstance(locales, dict) or not locales:
         raise ValueError(f"Translation catalog locale map is invalid: {path}")
     for locale, entry in locales.items():
-        if (
-            not isinstance(locale, str)
-            or SAFE_LOCALE.fullmatch(locale) is None
-            or not isinstance(entry, dict)
-            or entry.get("status") not in {"reviewed", "machine-draft"}
-            or not isinstance(entry.get("target"), str)
-            or SAFE_LOCALE.fullmatch(entry["target"]) is None
-            or not isinstance(entry.get("messages"), dict)
-            or not entry["messages"]
-            or any(
-                not isinstance(key, str)
-                or not key
-                or not isinstance(value, str)
-                or not value.strip()
-                for key, value in entry["messages"].items()
-            )
-        ):
+        if (not isinstance(locale, str) or SAFE_LOCALE.fullmatch(locale) is None
+                or not isinstance(entry, dict)
+                or set(entry) != {"messages", "reviewedMessages"}):
             raise ValueError(f"Translation catalog entry is invalid: {locale}")
-        if entry["status"] == "reviewed" and entry["target"] != locale:
-            raise ValueError(
-                f"Reviewed translation target does not match its locale: {locale}"
-            )
+        messages = entry["messages"]
+        reviewed = entry["reviewedMessages"]
+        if (not isinstance(messages, dict) or set(messages) != FTL_KEYS
+                or any(not isinstance(value, str) or not value.strip()
+                       or "ZXQ" in value for value in messages.values())):
+            raise ValueError(f"Mercury messages must all be translated into {locale}")
+        if not isinstance(reviewed, dict) or any(key not in FTL_KEYS for key in reviewed):
+            raise ValueError(f"Invalid reviewed-message records: {locale}")
+        for key, review in reviewed.items():
+            if (not isinstance(review, dict)
+                    or set(review) != {"reviewer", "reviewedAt", "sourceSha256", "translationSha256"}
+                    or not isinstance(review["reviewer"], str) or not review["reviewer"].strip()
+                    or not isinstance(review["reviewedAt"], str)):
+                raise ValueError(f"Review needs a named reviewer and date: {locale}/{key}")
+            try:
+                date = datetime.date.fromisoformat(review["reviewedAt"])
+            except ValueError as error:
+                raise ValueError(f"Invalid review date: {locale}/{key}") from error
+            if date.isoformat() != review["reviewedAt"] or date > datetime.date.today():
+                raise ValueError(f"Review date must be YYYY-MM-DD and not in the future: {locale}/{key}")
+            resource = next(path for (path, _ref), keys in FTL_MESSAGES.items() if key in keys)
+            source = sources.get(resource, {}).get(key)
+            if (not isinstance(source, str)
+                    or review["sourceSha256"] != text_sha256(source)
+                    or review["translationSha256"] != text_sha256(messages[key])):
+                raise ValueError(f"Stale review for {locale}/{key}; clear it or obtain a new review")
+        description = messages["mercury-langpack-description"]
+        if ("Mercury" not in description or "firefox" in description.casefold()
+                or any(char in description for char in "{}\n\r")
+                or len(description) > 132):
+            raise ValueError(f"Invalid Mercury language-pack description: {locale}")
     return locales
 
 
-def translation_metadata(
-    translations: dict[str, dict], locales: list[str]
-) -> tuple[list[str], list[str], dict[str, str]]:
-    reviewed = sorted(
-        locale for locale in locales if translations[locale]["status"] == "reviewed"
-    )
+def text_sha256(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def command_review_status(args: argparse.Namespace) -> int:
+    translations = load_translations(args.translations)
+    catalog = json.loads(args.translations.read_text(encoding="utf-8"))
+    locales = sorted(set(args.locales or translations))
+    unknown = set(locales) - set(translations)
+    if unknown:
+        raise ValueError("Unknown locales: " + ", ".join(sorted(unknown)))
+    rows = []
+    pending = 0
+    for locale in locales:
+        entry = translations[locale]
+        for (resource, _reference), keys in FTL_MESSAGES.items():
+            for key in keys:
+                review = entry["reviewedMessages"].get(key, {})
+                source = catalog["sourceMessages"][resource][key]
+                value = entry["messages"][key]
+                pending += not bool(review)
+                rows.append((locale, resource, key, "reviewed" if review else "pending",
+                             review.get("reviewer", ""), review.get("reviewedAt", ""),
+                             text_sha256(source), text_sha256(value), source, value))
+    if args.output:
+        with args.output.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, delimiter="\t")
+            writer.writerow(("locale", "resource", "message", "status", "reviewer", "reviewed_at",
+                             "source_sha256", "translation_sha256", "source", "translation"))
+            writer.writerows(rows)
+    print(f"Mercury message review: {len(rows) - pending}/{len(rows)} reviewed; {pending} pending.")
+    if args.require_reviewed and pending:
+        raise ValueError("Selected release locales still need named human review; drafting and parsing are not review")
+    return 0
+
+
+def validate_catalog_sources(path: Path, messages) -> None:
+    expected = {}
+    for resource, key, reference, finder in messages:
+        if finder is find_ftl_message:
+            expected.setdefault(resource, {})[key] = "".join(reference).rstrip("\n")
+    actual = json.loads(path.read_text(encoding="utf-8")).get("sourceMessages")
+    if actual != expected:
+        raise ValueError(
+            "Mercury English messages changed. Update the affected catalog translations "
+            "and their sourceMessages, and clear their reviewedMessages until reviewed."
+        )
+
+
+def translation_metadata(translations: dict[str, dict], locales: list[str]):
+    reviewed_messages = {
+        locale: sorted(translations[locale]["reviewedMessages"])
+        for locale in sorted(locales)
+    }
+    reviewed = [locale for locale in sorted(locales)
+                if set(reviewed_messages[locale]) == FTL_KEYS]
     drafts = sorted(set(locales) - set(reviewed))
-    targets = {locale: translations[locale]["target"] for locale in drafts}
-    return reviewed, drafts, targets
+    return reviewed, drafts, reviewed_messages
 
 
 def sha256_file(path: Path) -> str:
@@ -287,74 +353,11 @@ def replace_product_name(locale: str, message: list[str]) -> list[str]:
     return rendered
 
 
-def render_machine_message(value: str) -> str:
-    for marker, replacement in MACHINE_REPLACEMENTS:
-        value = value.replace(marker, replacement)
-    if "ZXQ" in value:
-        raise ValueError("A machine-translation placeholder was not resolved")
-    return value
-
-
-def render_community_message(value: str, original: list[str]) -> str:
-    if "ZXQ002ZXQ" in value:
-        original_text = "".join(original)
-        match = re.search(
-            r'<label data-l10n-name="community-creditsLink">(.*?)</label>',
-            original_text,
-        )
-        if match is None:
-            raise ValueError("The native community link text could not be recovered")
-        community = (
-            '<label data-l10n-name="community-creditsLink">'
-            f"{match.group(1)}</label>"
-        )
-        value = value.replace("ZXQ002ZXQ", community)
-    value = render_machine_message(value)
-    mozilla_overlays = value.count('data-l10n-name="community-mozillaLink"')
-    credits_overlays = value.count('data-l10n-name="community-creditsLink"')
-    if mozilla_overlays == 0 or mozilla_overlays != credits_overlays:
-        raise ValueError("The community overlays are missing or unbalanced")
-    if not re.search(
-        r"\{\s*-brand-short-name(?:\s*\([^{}]*\))?\s*\}", value
-    ) or "Alex313031" not in value:
-        raise ValueError("The Mercury About-dialog attribution is incomplete")
-    original_text = "".join(original)
-    brand_gender_selector = r"-brand-short-name\.gender\s*->"
-    if re.search(brand_gender_selector, original_text) and not re.search(
-        brand_gender_selector, value
-    ):
-        raise ValueError("The native brand-gender selector was not preserved")
-    original_brand_calls = set(
-        re.findall(r"-brand-short-name\s*(\([^{}]*\))", original_text)
-    )
-    rendered_brand_calls = set(
-        re.findall(r"-brand-short-name\s*(\([^{}]*\))", value)
-    )
-    if not original_brand_calls <= rendered_brand_calls:
-        raise ValueError("The native inflected brand-term call was not preserved")
-    brand_pattern = (
-        r"\{\s*-brand-short-name(?:\s*\([^{}]*\))?\s*\}"
-        r"([^\s<,.;:!?]*)"
-    )
-    original_suffixes = {
-        suffix
-        for suffix in re.findall(brand_pattern, original_text)
-        if any(character.isalpha() for character in suffix)
-    }
-    rendered_suffixes = {
-        suffix
-        for suffix in re.findall(brand_pattern, value)
-        if any(character.isalpha() for character in suffix)
-    }
-    if not original_suffixes <= rendered_suffixes:
-        raise ValueError("The native inflected brand-term suffix was not preserved")
-    return value
-
 
 def format_ftl_message(key: str, value: str) -> list[str]:
     value_lines = value.splitlines()
     if not value_lines or not value_lines[0].strip():
-        raise ValueError(f"Machine draft for {key} has an empty first line")
+        raise ValueError(f"Translation for {key} has an empty first line")
     lines = [f"{key} = {value_lines[0]}\n"]
     lines.extend(f"    {line}\n" for line in value_lines[1:])
     return lines
@@ -376,6 +379,23 @@ def validate_message(
                 f"Prepared message {key} still contains a localized Firefox "
                 f"name: {path}"
             )
+    if key == "mercury-about-project":
+        text = "".join(message)
+        overlays = re.findall(r'<label data-l10n-name="([\w-]+)">[^<]+</label>', text)
+        if sorted(overlays) != [
+            "community-creditsLink", "community-mozillaLink", "mercury-projectLink"
+        ] or "{ -brand-short-name }" not in text:
+            raise ValueError(f"Mercury project attribution has invalid links: {path}")
+    if key == "mercury-logo-copyright" and any(
+        name not in "".join(message) for name in ("Mercury", "Alex313031")
+    ):
+        raise ValueError(f"Mercury logo copyright attribution is missing: {path}")
+    if finder is find_ftl_message:
+        value = "".join(message).split("=", 1)[1]
+        if key == "mercury-about-project":
+            value = value.replace("{ -brand-short-name }", "")
+        if "{" in value or "}" in value:
+            raise ValueError(f"Unexpected Fluent expression in Mercury message {key}: {path}")
     if finder is find_property:
         expected_placeholders = "".join(reference).count("%S")
         actual_placeholders = "".join(message).count("%S")
@@ -438,6 +458,19 @@ def controlled_resources_sha256(workspace: Path, locales: list[str]) -> str:
     return sha256_records(records())
 
 
+def upstream_reference_sha256(reference_root: Path) -> str:
+    about = (reference_root / "browser/aboutDialog.ftl").read_text(
+        encoding="utf-8"
+    ).splitlines(keepends=True)
+    span = find_ftl_message(about, UPSTREAM_TRADEMARK_KEY)
+    if span is None:
+        raise ValueError("The upstream trademark reference is missing")
+    return sha256_records((
+        (MOZILLA_PRODUCTS_REFERENCE, (reference_root / MOZILLA_PRODUCTS_REFERENCE).read_bytes()),
+        (UPSTREAM_TRADEMARK_KEY, "".join(about[slice(*span)])),
+    ))
+
+
 def validate_fluent_resources(
     workspace: Path, firefox_root: Path, locales: list[str]
 ) -> None:
@@ -472,11 +505,14 @@ def validate_fluent_resources(
                 raise ValueError(f"Prepared Fluent resource is invalid: {path}")
 
 
-def restore_mozilla_product_names(
-    workspace: Path, reference_root: Path, locales: list[str]
+def restore_upstream_attribution(
+    workspace: Path, reference_root: Path, locales: list[str], fallbacks: dict
 ) -> None:
     reference = reference_root / MOZILLA_PRODUCTS_REFERENCE
     fallback = reference.read_text(encoding="utf-8").splitlines(keepends=True)
+    about_reference = (reference_root / "browser/aboutDialog.ftl").read_text(
+        encoding="utf-8"
+    ).splitlines(keepends=True)
     for locale in locales:
         page = workspace / locale / MOZILLA_PRODUCTS_RESOURCE
         content = MOZILLA_PRODUCT_TERM_PATTERN.sub(
@@ -492,6 +528,7 @@ def restore_mozilla_product_names(
                 term = brand_lines[slice(*span)]
                 term[0] = term[0].replace(original, scoped, 1)
             else:
+                fallbacks[locale].append(f"{MOZILLA_PRODUCTS_RESOURCE}:{scoped}")
                 span = find_ftl_message(fallback, scoped)
                 if span is None:
                     raise ValueError(f"Mozilla product term {scoped} is missing: {reference}")
@@ -504,6 +541,22 @@ def restore_mozilla_product_names(
                     lines.append("\n")
             replace_message(lines, term, existing)
         page.write_text("".join(lines), encoding="utf-8")
+        span = find_ftl_message(brand_lines, "trademarkInfo")
+        if span is None:
+            fallbacks[locale].append(f"{ABOUT_RESOURCE}:{UPSTREAM_TRADEMARK_KEY}")
+            span = find_ftl_message(about_reference, UPSTREAM_TRADEMARK_KEY)
+            if span is None:
+                raise ValueError("The upstream trademark reference is missing")
+            trademark = about_reference[slice(*span)]
+        else:
+            trademark = brand_lines[slice(*span)]
+            trademark[0] = trademark[0].replace("trademarkInfo", UPSTREAM_TRADEMARK_KEY, 1)
+        if "{" in "".join(trademark):
+            raise ValueError(f"Upstream trademark now needs scoped brand terms: {locale}")
+        about = workspace / locale / ABOUT_RESOURCE
+        lines = about.read_text(encoding="utf-8").splitlines(keepends=True)
+        replace_message(lines, trademark, find_ftl_message(lines, UPSTREAM_TRADEMARK_KEY))
+        about.write_text("".join(lines), encoding="utf-8")
 
 
 def command_list(args: argparse.Namespace) -> int:
@@ -527,7 +580,7 @@ def command_apply_translations(args: argparse.Namespace) -> int:
     translations = load_translations(args.translations)
     if set(translations) != set(supported_locales):
         raise ValueError("Translation catalog does not exactly cover Firefox locales")
-    reviewed_locales, draft_locales, draft_targets = translation_metadata(
+    reviewed_locales, draft_locales, reviewed_messages = translation_metadata(
         translations, supported_locales
     )
 
@@ -541,61 +594,36 @@ def command_apply_translations(args: argparse.Namespace) -> int:
         )
 
     messages = reference_messages(args.reference_root)
+    validate_catalog_sources(args.translations, messages)
+    references = {(path, key): reference for path, key, reference, _finder in messages}
+    fallbacks = {locale: [] for locale in supported_locales}
 
     for locale in supported_locales:
-        entry = translations[locale]
-        catalog_messages = entry["messages"]
-
-        property_lines = {}
-        expected_keys = set(FTL_KEYS)
-        for (relative_path, _reference_path), keys in PROPERTIES_MESSAGES.items():
-            target = args.workspace / locale / relative_path
-            if not target.is_file():
-                raise ValueError(f"Localization resource is missing: {target}")
-            lines = target.read_text(encoding="utf-8").splitlines(keepends=True)
-            property_lines[relative_path] = lines
-            if entry["status"] == "reviewed":
-                expected_keys.update(keys)
-            else:
-                expected_keys.update(
-                    key for key in keys if find_property(lines, key) is None
-                )
-        catalog_keys = set(catalog_messages)
-        if not expected_keys <= catalog_keys <= expected_keys | PROPERTY_KEYS:
-            raise ValueError(
-                f"Translation catalog key set does not match locale {locale}"
-            )
-
+        catalog_messages = translations[locale]["messages"]
         for (relative_path, _reference_path), keys in FTL_MESSAGES.items():
             target = args.workspace / locale / relative_path
-            if not target.is_file():
-                raise ValueError(f"Localization resource is missing: {target}")
             lines = target.read_text(encoding="utf-8").splitlines(keepends=True)
             for key in keys:
-                span = find_ftl_message(lines, key)
-                original = lines[slice(*span)] if span is not None else []
-                value = catalog_messages[key]
-                if key == "community-2":
-                    value = render_community_message(value, original)
-                else:
-                    value = render_machine_message(value)
-                replace_message(lines, format_ftl_message(key, value), span)
+                replacement = format_ftl_message(key, catalog_messages[key])
+                replace_message(lines, replacement, find_ftl_message(lines, key))
             target.write_text("".join(lines), encoding="utf-8")
 
         for (relative_path, _reference_path), keys in PROPERTIES_MESSAGES.items():
             target = args.workspace / locale / relative_path
-            lines = property_lines[relative_path]
+            lines = target.read_text(encoding="utf-8").splitlines(keepends=True)
             for key in keys:
                 span = find_property(lines, key)
-                if key in catalog_messages:
-                    value = render_machine_message(catalog_messages[key])
-                    replacement = [f"{key} = {value}\n"]
+                if span is None:
+                    replacement = references[(relative_path, key)]
+                    fallbacks[locale].append(f"{relative_path}:{key}")
                 else:
                     replacement = replace_product_name(locale, lines[slice(*span)])
                 replace_message(lines, replacement, span)
             target.write_text("".join(lines), encoding="utf-8")
 
-    restore_mozilla_product_names(args.workspace, args.reference_root, supported_locales)
+    restore_upstream_attribution(
+        args.workspace, args.reference_root, supported_locales, fallbacks
+    )
     validate_fluent_resources(
         args.workspace, args.firefox_root, supported_locales
     )
@@ -625,16 +653,15 @@ def command_apply_translations(args: argparse.Namespace) -> int:
         "translationsSha256": sha256_file(args.translations),
         "generatorSha256": sha256_file(Path(__file__).resolve()),
         "referenceMessagesSha256": reference_messages_sha256(messages),
-        "mozillaProductsReferenceSha256": sha256_file(
-            args.reference_root / MOZILLA_PRODUCTS_REFERENCE
-        ),
+        "upstreamAttributionReferenceSha256": upstream_reference_sha256(args.reference_root),
         "controlledResourcesSha256": controlled_resources_sha256(
             args.workspace, supported_locales
         ),
         "supportedLocales": supported_locales,
         "reviewedLocales": reviewed_locales,
         "machineDraftLocales": draft_locales,
-        "machineDraftTargets": draft_targets,
+        "reviewedMessages": reviewed_messages,
+        "upstreamFallbacks": {locale: sorted(keys) for locale, keys in fallbacks.items() if keys},
         "controlledMessages": [
             {"path": path, "key": key}
             for path, key, _replacement, _finder in messages
@@ -664,6 +691,11 @@ def command_apply_translations(args: argparse.Namespace) -> int:
         f"Prepared {len(supported_locales)} external locales: "
         f"{len(reviewed_locales)} reviewed, {len(draft_locales)} "
         "using explicitly identified machine drafts."
+    )
+    print(
+        "Mercury-owned messages: complete. Upstream fallbacks in adapted resources: "
+        f"{sum(len(keys) for keys in fallbacks.values())} "
+        "(recorded separately; not whole-browser coverage)."
     )
     return 0
 
@@ -735,66 +767,36 @@ def load_marker(
             f"Localization marker was prepared by a different generator: {marker_path}"
         )
     messages = reference_messages(reference_root)
+    validate_catalog_sources(translations, messages)
     expected_reference = reference_messages_sha256(messages)
     if marker.get("referenceMessagesSha256") != expected_reference:
         raise ValueError(
             "Localization marker was prepared from different patched en-US "
             f"messages: {marker_path}"
         )
-    if marker.get("mozillaProductsReferenceSha256") != sha256_file(
-        reference_root / MOZILLA_PRODUCTS_REFERENCE
-    ):
-        raise ValueError(f"Mozilla product reference has changed: {marker_path}")
+    if marker.get("upstreamAttributionReferenceSha256") != upstream_reference_sha256(reference_root):
+        raise ValueError(f"Upstream attribution reference has changed: {marker_path}")
     translations_by_locale = load_translations(translations)
     if set(translations_by_locale) != set(expected_locales):
         raise ValueError("Translation catalog does not cover the Firefox locale set")
-    expected_reviewed, expected_drafts, expected_draft_targets = (
-        translation_metadata(translations_by_locale, expected_locales)
+    expected_reviewed, expected_drafts, expected_messages = translation_metadata(
+        translations_by_locale, expected_locales
     )
-
-    supported = marker.get("supportedLocales")
-    reviewed = marker.get("reviewedLocales")
-    drafts = marker.get("machineDraftLocales")
-    draft_targets = marker.get("machineDraftTargets")
-    if not all(isinstance(locales, list) for locales in (supported, reviewed, drafts)):
-        raise ValueError(f"Localization marker has invalid locale lists: {marker_path}")
-    if any(
-        not isinstance(locale, str) or SAFE_LOCALE.fullmatch(locale) is None
-        for locales in (supported, reviewed, drafts)
-        for locale in locales
-    ) or any(
-        len(locales) != len(set(locales))
-        for locales in (supported, reviewed, drafts)
-    ):
-        raise ValueError(f"Localization marker has unsafe locale lists: {marker_path}")
-    if supported != expected_locales:
-        raise ValueError("Localization marker does not cover the Firefox locale set")
-    if set(reviewed) & set(drafts) or set(reviewed) | set(drafts) != set(
-        supported
-    ):
-        raise ValueError(
-            f"Localization marker has an invalid locale partition: {marker_path}"
-        )
-    if not isinstance(draft_targets, dict) or set(draft_targets) != set(drafts):
-        raise ValueError(
-            f"Localization marker has invalid machine-draft targets: {marker_path}"
-        )
-    if any(
-        not isinstance(target, str) or SAFE_LOCALE.fullmatch(target) is None
-        for target in draft_targets.values()
-    ):
-        raise ValueError(
-            f"Localization marker has invalid machine-draft targets: {marker_path}"
-        )
-    if (
-        reviewed != expected_reviewed
-        or drafts != expected_drafts
-        or draft_targets != expected_draft_targets
-    ):
-        raise ValueError(
-            "Localization marker review metadata does not match the translation "
-            f"catalog: {marker_path}"
-        )
+    if (marker.get("supportedLocales") != expected_locales
+            or marker.get("reviewedLocales") != expected_reviewed
+            or marker.get("machineDraftLocales") != expected_drafts
+            or marker.get("reviewedMessages") != expected_messages):
+        raise ValueError(f"Localization marker review metadata is invalid: {marker_path}")
+    fallbacks = marker.get("upstreamFallbacks")
+    allowed = {f"{resource}:{key}" for (resource, _ref), keys in PROPERTIES_MESSAGES.items()
+               for key in keys}
+    allowed.update(f"{MOZILLA_PRODUCTS_RESOURCE}:{key}" for key in MOZILLA_PRODUCT_TERMS.values())
+    allowed.add(f"{ABOUT_RESOURCE}:{UPSTREAM_TRADEMARK_KEY}")
+    if (not isinstance(fallbacks, dict)
+            or any(locale not in expected_locales or not isinstance(keys, list)
+                   or any(not isinstance(key, str) or key not in allowed for key in keys)
+                   or keys != sorted(set(keys)) for locale, keys in fallbacks.items())):
+        raise ValueError(f"Invalid upstream fallback report: {marker_path}")
     expected_controlled_messages = [
         {"path": path, "key": key}
         for path, key, _replacement, _finder in messages
@@ -828,6 +830,13 @@ def command_validate_workspace(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="mercury l10n locales")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    review_parser = subparsers.add_parser("review-status")
+    review_parser.add_argument("--translations", type=Path, required=True)
+    review_parser.add_argument("--locales", nargs="+")
+    review_parser.add_argument("--output", type=Path)
+    review_parser.add_argument("--require-reviewed", action="store_true")
+    review_parser.set_defaults(handler=command_review_status)
 
     list_parser = subparsers.add_parser("list")
     list_parser.add_argument("--changesets", type=Path, required=True)

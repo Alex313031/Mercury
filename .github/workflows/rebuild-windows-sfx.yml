@@ -172,7 +172,7 @@ jobs:
             $version = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
             Assert-Equal 'CompanyName' $version.CompanyName 'Alex313031'
             Assert-Equal 'FileDescription' $version.FileDescription 'Mercury Browser Installer'
-            Assert-Equal 'LegalCopyright' $version.LegalCopyright 'Alex313031'
+            Assert-Equal 'LegalCopyright' $version.LegalCopyright 'Mozilla'
             Assert-Equal 'ProductName' $version.ProductName 'Mercury'
 
             $unicode = [Text.Encoding]::Unicode.GetString([System.IO.File]::ReadAllBytes($Path))

@@ -21,4 +21,3 @@
 # unchanged across different release variants.
 -brand-product-name = Mercury
 -vendor-short-name = Alex313031
-trademarkInfo = { "Mercury logos are copyrights of Alex313031." }

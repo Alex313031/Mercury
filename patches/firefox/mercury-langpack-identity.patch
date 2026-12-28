@@ -43,17 +43,67 @@ diff --git a/tools/@types/subs/AppConstants.sys.d.mts b/tools/@types/subs/AppCon
  
    // N.b.: you almost certainly want brandShortName/brand-short-name:
 diff --git a/python/mozbuild/mozbuild/action/langpack_manifest.py b/python/mozbuild/mozbuild/action/langpack_manifest.py
+index 8012f4f..4f502ad 100644
 --- a/python/mozbuild/mozbuild/action/langpack_manifest.py
 +++ b/python/mozbuild/mozbuild/action/langpack_manifest.py
-@@ -213,4 +213,7 @@ def get_title_and_description(app, locale):
+@@ -205,13 +205,21 @@ def parse_flat_ftl(path):
+ #    (str, str) - Tuple of title and description
+ #
+ ###
+-def get_title_and_description(app, locale):
++def get_title_and_description(app, locale, metadata=None):
+     dir = os.path.dirname(__file__)
+     with open(os.path.join(dir, "langpack_localeNames.json"), encoding="utf-8") as nf:
+         names = json.load(nf)
+ 
      nameCharLimit = 45
      descCharLimit = 132
--    nameTemplate = "Language: {}"
 +    if app == "Mercury":
-+        nameTemplate = "Mercury Language: {}"
-+    else:
-+        nameTemplate = "Language: {}"
++        if not metadata or "mercury-langpack-description" not in metadata:
++            raise ValueError("Missing localized Mercury language-pack description")
++        title = "Mercury — " + names.get(locale, {}).get("native", locale)
++        description = metadata["mercury-langpack-description"]
++        if "Mercury" not in description or len(description) > descCharLimit:
++            raise ValueError("Invalid localized Mercury language-pack description")
++        return title[:nameCharLimit], description
+     nameTemplate = "Language: {}"
      descTemplate = "{} Language Pack for {}"
+ 
+@@ -489,8 +497,8 @@ def create_webmanifest(
+ ):
+     locales = list(map(lambda loc: loc.strip(), locstr.split(",")))
+     main_locale = locales[0]
+-    title, description = get_title_and_description(app_name, main_locale)
+-    author = get_author(ftl)
++    title, description = get_title_and_description(app_name, main_locale, ftl)
++    author = "Alex313031, gz83" if app_name == "Mercury" else get_author(ftl)
+ 
+     manifest = {
+         "langpack_id": main_locale,
+@@ -597,6 +605,23 @@ def main(args):
+         ftl,
+         chrome_entries,
+     )
++    if args.app_name == "Mercury":
++        # Preserve upstream translation credits separately from this pack's publisher.
++        main_locale = args.locales.split(",")[0].strip()
++        credits_path = args.metadata if main_locale == "en-US" else os.path.join(
++            args.l10n_basedir, main_locale, "browser", "langpack-metadata.ftl"
++        )
++        with open(credits_path, encoding="utf-8") as metadata:
++            write_file(
++                os.path.join(args.input, "browser", "mercury-langpack-metadata.ftl"),
++                metadata.read().rstrip("\n"),
++            )
++        # Ship the source offer, privacy notice and licence with standalone XPIs too.
++        source_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../../.."))
++        for name in ("mercury-privacy.md", "mercury-source.txt", "mercury-license.txt"):
++            with open(os.path.join(source_root, "browser", "app", "distribution", name), "rb") as notice:
++                with open(os.path.join(args.input, "browser", name), "wb") as output:
++                    output.write(notice.read())
+     write_file(os.path.join(args.input, "manifest.json"), res)
+ 
+ 
 diff --git a/intl/locale/LangPackMatcher.sys.mjs b/intl/locale/LangPackMatcher.sys.mjs
 --- a/intl/locale/LangPackMatcher.sys.mjs
 +++ b/intl/locale/LangPackMatcher.sys.mjs

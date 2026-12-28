@@ -17,10 +17,18 @@ import tarfile
 import tempfile
 import zipfile
 
+from . import REPOSITORY_ROOT
 from .firefox_build import (
     BUILD_RECORD_SCHEMA, PROFILE_ARTIFACT_TAGS, packaging_inputs, sha256_file, write_json,
 )
 from .release_config import FIREFOX_COMMIT, FIREFOX_VERSION
+
+
+RELEASE_NOTICES = {
+    'mercury-privacy.md': 'docs/PRIVACY.md',
+    'mercury-source.txt': 'docs/SOURCE_CODE.md',
+    'mercury-license.txt': 'LICENSE.md',
+}
 
 
 @contextlib.contextmanager
@@ -56,13 +64,14 @@ def package_files(path, *, env=None):
         tool = shutil.which('7zz', path=search_path) or shutil.which('7z', path=search_path)
         if not tool:
             raise ValueError('Inspecting EXE/DMG payloads requires 7zz or 7z on PATH.')
-        # Only identity files and the two native binaries are materialized.
+        # Only identity files, release notices and the native binaries are materialized.
         # No installer is run, and the macOS /Applications link is not extracted.
         with tempfile.TemporaryDirectory(prefix='mercury-package-inspect-') as directory:
             root = Path(directory)
             result = subprocess.run(
                 [tool, 'x', '-y', '-r', f'-o{root}', str(path.resolve()),
                  '*application.ini', '*platform.ini', '*default.locale', '*omni.ja',
+                 *(f'*{name}' for name in RELEASE_NOTICES),
                  '*mercury', '*mercury.exe', '*XUL', '*xul.dll', '*libxul.so'],
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env,
             )
@@ -95,6 +104,13 @@ def read_small(opener, name):
     if len(value) > 1024 * 1024:
         raise ValueError(f'Oversized package metadata: {name}')
     return value
+
+
+def validate_release_notices(opener, directory):
+    for name, source in RELEASE_NOTICES.items():
+        actual = read_small(opener, str(PurePosixPath(directory) / name))
+        if actual != (REPOSITORY_ROOT / source).read_bytes():
+            raise ValueError(f'Missing or stale Mercury release notice: {name}')
 
 
 def read_omnijar_locale(packed):
@@ -202,6 +218,7 @@ def inspect_package(path: Path, platform: str, version=FIREFOX_VERSION,
                 raise ValueError('Package must contain exactly one application.ini.')
             application = applications[0]
             resources = PurePosixPath(application).parent
+            validate_release_notices(opener, resources / 'distribution')
             app = read_ini(opener, application, 'App')
             if app.get('name') != 'Mercury' or app.get('vendor') != 'Alex313031':
                 raise ValueError('Package does not identify Mercury and its vendor.')
