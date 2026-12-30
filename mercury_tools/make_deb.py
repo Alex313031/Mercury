@@ -23,7 +23,9 @@ from .common import (
     run,
     target_platform,
 )
-from .firefox_build import build_inputs, configured_checkout, configured_target
+from .firefox_build import (
+    build_inputs, command_environment, configured_checkout, configured_target,
+)
 from .package_identity import validate_base_package
 
 
@@ -266,6 +268,7 @@ def build_package(archive_value: Optional[str], output_value: Optional[str]) -> 
             ]
         ),
         cwd=source_directory,
+        env=command_environment(source_directory),
     )
 
     quoted_output = shlex.quote(str(output))

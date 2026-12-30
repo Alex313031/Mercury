@@ -1,6 +1,7 @@
 .DS_Store
 thumbs.db
 *.deb
+*.rpm
 *.exe
 *.tar
 *.bz2
@@ -17,6 +18,7 @@ thumbs.db
 *.zip.mercury.json
 *.dmg.mercury.json
 *.exe.mercury.json
+*.rpm.mercury.json
 /release/
 # Dolphin file manager
 .directory

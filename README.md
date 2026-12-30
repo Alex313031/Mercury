@@ -53,6 +53,9 @@ Linux x86-64 hosts can also cross-compile
 locked toolchains and official PGO inputs. Validate the resulting packages on
 their target operating systems before release.
 
+Linux archives can also be wrapped as DEB or RPM packages, or portable ZIPs,
+without recompiling. See [additional package formats](docs/CLI.md#find-packages-and-create-additional-formats).
+
 ## Patches <img src="docs/assets/patches.png" alt="" width="28">
 
 The [patch manifest](patches/manifest.json) lists the Firefox patches in

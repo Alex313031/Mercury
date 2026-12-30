@@ -206,7 +206,7 @@ def packaging_inputs() -> str:
     """Track packaging tools/templates separately from compiled browser inputs."""
     modules = (
         "__init__", "common", "release_config", "setup", "linux", "native", "windows", "macos", "firefox_build",
-        "package", "package_identity", "make_deb", "make_portable",
+        "package", "package_identity", "make_deb", "make_rpm", "make_portable",
         "repackage_locales", "prepare_l10n", "l10n/__init__",
         "l10n/locale_manager", "l10n/artifact_manager",
     )

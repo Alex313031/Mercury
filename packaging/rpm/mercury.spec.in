@@ -1,0 +1,47 @@
+# Copyright (c) 2026 Alex313031 and gz83.
+
+# RPM 6 hosts must still emit packages readable by RPM 4 distributions.
+%global _rpmformat 4
+%global _binary_payload w6.xzdio
+%global debug_package %{nil}
+%global _build_id_links none
+%global _binary_filedigest_algorithm 8
+# The payload is already compiled and stripped; preserve its recorded bytes.
+%global __arch_install_post %{nil}
+%global __os_install_post %{nil}
+%global __provides_exclude_from ^/usr/lib/mercury/.*$$
+%global __requires_exclude ${PRIVATE_REQUIRES}
+
+Name: mercury-browser
+Version: ${VERSION}
+Release: ${RELEASE}
+Summary: Mercury web browser (${VARIANT})
+License: MPL-2.0
+URL: https://github.com/Alex313031/Mercury
+Vendor: Alex313031 and Mercury contributors
+Packager: Mercury Browser maintainers
+ExclusiveArch: ${ARCH}
+AutoReqProv: yes
+Requires: /bin/bash
+Requires: /usr/bin/cat
+Requires: /usr/bin/readlink
+Requires: /usr/bin/mktemp
+Requires: /usr/bin/rm
+Requires: libgtk-3.so.0()(64bit)
+Requires: libdbus-glib-1.so.2()(64bit)
+Recommends: libcanberra.so.0()(64bit)
+Recommends: libvulkan.so.1()(64bit)
+
+%description
+Mercury is an independently maintained Firefox-derived browser with
+CPU-specific optimizations. It is not published, sponsored or endorsed by Mozilla.
+This package requires the ${VARIANT} CPU variant. Other CPU variants are
+alternative packages, not parallel installations. Third-party components
+retain their own licenses and notices in the application and source tree.
+
+%install
+mkdir -p "%{buildroot}"
+cp -a "%{_sourcedir}/payload/." "%{buildroot}/"
+
+%files -f "%{_sourcedir}/files.list"
+%defattr(-,root,root,-)

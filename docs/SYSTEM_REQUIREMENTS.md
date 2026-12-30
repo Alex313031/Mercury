@@ -46,7 +46,10 @@ X11 or Wayland desktop environment:
 Required glibc, C++ runtime, and desktop-library versions depend on the actual
 build and its dependencies. Use the published package's requirements and
 validation results rather than assuming that any 64-bit distribution works.
-For Debian packages, inspect the `Depends` metadata. TAR and portable ZIP users
+For Debian packages, inspect the `Depends` metadata; for RPMs, inspect
+`rpm -qp --requires PACKAGE.rpm`. RPM's `x86_64` label does not enforce the
+package's SSE3/SSE4/AVX/AVX2 requirement, so check its published CPU variant.
+TAR and portable ZIP users
 must supply compatible system libraries themselves; portable packaging does
 not remove those requirements.
 

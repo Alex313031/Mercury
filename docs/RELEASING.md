@@ -205,7 +205,7 @@ index and say `not-recorded` if unavailable; they are not a count of visible
 English text. Preserve these records with the artifacts. Check independent-project
 and trademark wording with native speakers before claiming translation review.
 
-## Optional Debian and portable formats
+## Optional Debian, RPM, and portable formats
 
 These commands wrap already compiled packages. Select the matching source and
 profile with `MOZ_SRC_DIR`; conversion does not change the CPU baseline.
@@ -213,12 +213,13 @@ profile with `MOZ_SRC_DIR`; conversion does not change the CPU baseline.
 | Format | Producer and inputs | Output records |
 | --- | --- | --- |
 | Debian `.deb` | `mercury deb`: recorded Linux en-US archive plus a prepared `L10NBASEDIR` for desktop translations | The wrapper does not generate a new package sidecar; retain the input records and validate/checksum the DEB separately. |
+| RPM `.rpm` | `mercury rpm`: recorded Linux en-US release archive plus a prepared `L10NBASEDIR` for desktop translations | A new `.mercury.json` sidecar with source-package provenance, CPU variant, RPM tool version, dependencies and payload inventory digest |
 | Linux portable `.zip` | `mercury portable`: recorded Linux application TAR | A new `.mercury.json` sidecar |
 | Windows portable `.zip` | `mercury portable`: recorded Windows application ZIP | A new `.mercury.json` sidecar |
 
 Portable conversion accepts either an English base with its sidecar or a
 validated localized archive with its parent localization records. It does not
-accept EXE installers, DMGs, or Debian packages. The output includes a launcher
+accept EXE installers, DMGs, DEB or RPM packages. The output includes a launcher
 and creates a separate `USER_DATA` directory on first use.
 
 Debian architecture is detected from the packaged ELF binaries; a conflicting
@@ -227,6 +228,15 @@ are alternatives, not parallel installations. Use distinct output filenames.
 Commands and dependencies are in
 [additional package formats](CLI.md#find-packages-and-create-additional-formats)
 and [BUILDING.md](BUILDING.md#prerequisites).
+
+RPM packages use the `mercury-browser` name and `/usr/lib/mercury` installation
+directory, with a `/usr/bin/mercury-browser` launcher. Their Release field records
+the build number and CPU variant. Keep variants in separate publication channels;
+package-manager architecture checks do not enforce SSE3/SSE4/AVX/AVX2 support.
+The current command creates an unsigned base RPM, not language-pack subpackages.
+Keep matching XPIs separate. Validate package dependencies, install/upgrade/remove,
+desktop integration and launch behavior on each supported RPM distribution;
+successful repackaging alone does not establish Fedora or openSUSE compatibility.
 
 ## Source availability and notices
 
@@ -272,6 +282,7 @@ Verify the hosted notice URL before publishing each release.
 | Localization batches | `mercury-inputs.json`, `.mercury-repackage.json`, `localization-manifest.tsv`, and `SHA256SUMS`, together with the locale directories |
 | Portable packages | Each output's `.mercury.json`, retaining the original package records |
 | Debian packages | The input archive and provenance, packaging parameters, and output checksums |
+| RPM packages | The RPM and its `.mercury.json`, matching base archive/provenance, localization inputs and target-distribution validation results |
 | Corresponding sources | Mercury source TAR, `SOURCE-RECORD.json`, source checksums, pinned upstream source access, and any additional downstream edits |
 | Acceptance | Translation review TSV and reviewer records; OS/CPU, package hashes, tester, date and result for each runtime check |
 

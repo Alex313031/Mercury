@@ -61,7 +61,8 @@ Leave `MOZ_MAKE_FLAGS` unset for automatic parallelism.
 | `MERCURY_PGO_MODE` | Linux and native Windows/macOS release PGO: `official` (default) or `local`; keep the same value for build, packaging, and localization. Linux-hosted Windows/macOS cross builds always use their locked official PGO. |
 | `MERCURY_WINDOWS_ROOT` | Windows cross-tool deployment; defaults to `$HOME/.mozbuild/mercury-windows`. |
 | `MERCURY_MACOS_ROOT` | macOS cross-tool deployment; defaults to `$HOME/.mozbuild/mercury-macos`. |
-| `L10NBASEDIR` | Workspace created by `mercury l10n prepare`; required for localization and Debian packaging. |
+| `L10NBASEDIR` | Workspace created by `mercury l10n prepare`; required for localization and DEB/RPM desktop translations. |
+| `RPM_BUILD_NUMBER` | Positive RPM release number; defaults to `1`. The selected CPU variant is appended to the RPM Release field. |
 | `MERCURY_PACKAGE` | en-US base archive used when a full `l10n repack` omits `--package`. |
 | `FIREFOX_REVISION` | Source revision override for porting work; leave unset for normal release builds. |
 
@@ -394,6 +395,41 @@ the archive. Optional `DEB_ARCH` explicitly selects an architecture that must
 match that detection; a conflicting value is rejected. `DEB_BUILD_NUMBER`
 defaults to `1`.
 
+To create an unsigned RPM from a recorded Linux en-US archive, keep the matching
+release profile selected and set `L10NBASEDIR` to a prepared translation
+workspace. The command uses the host's RPM tools and reuses the browser binaries:
+
+```bash
+./mercury rpm /path/to/mercury-linux.tar.xz \
+  --output "$HOME/mercury-linux-avx2.rpm" --dry-run
+./mercury rpm /path/to/mercury-linux.tar.xz \
+  --output "$HOME/mercury-linux-avx2.rpm"
+```
+
+`--dry-run` validates the input package, build inputs and localization workspace
+without creating an RPM. The real command refuses to overwrite either the output
+or its `.mercury.json` record. It builds in a temporary directory, verifies the
+RPM's digests, metadata, ownership and complete staged file inventory, then
+publishes the RPM and its record. Keep both files together. It does not run a
+browser build, install the package, or sign it.
+
+SSE3, SSE4, AVX, AVX2 and ARM64 release profiles are supported. Architecture is
+detected from the recorded binaries. The package name is `mercury-browser` and
+the Release field is `<RPM_BUILD_NUMBER>.<variant>`, such as `1.avx2`. Without
+`--output`, the filename in the current directory is
+`mercury-browser-<version>-<release>.<arch>.rpm`. Variants are alternative
+installations; keep separate distribution channels so package managers do not
+upgrade an SSE3 installation to AVX2. An `x86_64` package label alone does not
+express the CPU requirement.
+
+This command produces the base browser RPM with localized desktop entries;
+it does not produce language-pack RPM subpackages or accept localized base
+archives. Generate matching XPIs through the localization workflow below.
+First use may prepare Firefox's `repackage-desktop-file` Python environment
+for desktop translations. Requirements and target-system checks are described
+in [BUILDING.md](BUILDING.md#prerequisites) and
+[RELEASING.md](RELEASING.md#optional-debian-rpm-and-portable-formats).
+
 ## Prepare translations and generate language packs
 
 First select the intended browser profile with `setup`. This example assumes
@@ -583,6 +619,7 @@ Run `./mercury <command> --help` for accepted arguments.
 | `run` | Launch the recorded development build through `mach run`. |
 | `package` | Create and validate the target platform's native packages. |
 | `deb` | Wrap a recorded Linux base archive as a Debian package. |
+| `rpm` | Wrap a recorded Linux release base archive as an unsigned RPM and write provenance; supports `--dry-run`. |
 | `portable` | Create a portable ZIP from a recorded Linux or Windows package. |
 | `check-simd` | Check x86 CPU and OS support for a Mercury profile. |
 | `source sync` | Restore the stable Firefox base. |

@@ -19,6 +19,7 @@ COMMANDS = {
     ('run',): ('run', (), 'Run the recorded development build'),
     ('package',): ('package', (), 'Create native platform packages'),
     ('deb',): ('make_deb', (), 'Wrap a recorded Linux package as a Debian package'),
+    ('rpm',): ('make_rpm', (), 'Wrap a recorded Linux package as an RPM package'),
     ('portable',): ('make_portable', (), 'Create a portable ZIP from a recorded package'),
     ('check-simd',): ('check_simd', (), "Check this machine's supported CPU features"),
     ('source', 'sync'): ('source', ('sync',), 'Restore the checkout to the selected stable base'),

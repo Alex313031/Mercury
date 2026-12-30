@@ -298,7 +298,7 @@ its HEAD must remain at the pin. For full repacks, a missing or incompatible
 base build record must be regenerated through the build/package wrappers; see
 [BUILDING.md](BUILDING.md#build-records-and-input-changes).
 
-## Debian and portable outputs
+## Debian, RPM, and portable outputs
 
 `mercury deb` wraps an en-US Linux archive and requires a valid `L10NBASEDIR`
 for translated desktop entries. For a separate language-pack DEB, use the
@@ -330,6 +330,12 @@ The XPI supplies the lower-case locale suffix. The result is
 `mercury-browser` Debian version. This direct mach command does not add the
 DEB to the batch's manifest or create Mercury's package provenance records.
 Debian host dependencies are listed in [BUILDING.md](BUILDING.md#prerequisites).
+
+`mercury rpm` also requires a prepared `L10NBASEDIR` for localized desktop
+entries, and reuses the same Mercury launcher and desktop-entry generator.
+It accepts a recorded en-US Linux release archive and creates one base RPM;
+language-pack RPM subpackages are not generated. Distribute matching standalone
+XPIs separately. See the [RPM commands](CLI.md#find-packages-and-create-additional-formats).
 
 Published localized Linux TAR.XZ and Windows ZIP archives can be passed to
 `mercury portable`. Keep each archive in its locale subdirectory with the

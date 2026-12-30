@@ -1,5 +1,5 @@
 diff --git a/browser/app/distribution/moz.build b/browser/app/distribution/moz.build
-index b174449..db97ce2 100644
+index b174449..dd3ba1f 100644
 --- a/browser/app/distribution/moz.build
 +++ b/browser/app/distribution/moz.build
 @@ -8,3 +8,10 @@ if CONFIG["BUILT_BY_MOZILLA"]:
@@ -8,9 +8,9 @@ index b174449..db97ce2 100644
      ]
 +
 +FINAL_TARGET_FILES.distribution += [
++    "mercury-license.txt",
 +    "mercury-privacy.md",
 +    "mercury-source.txt",
-+    "mercury-license.txt",
 +    "policies.json",
 +]
 diff --git a/browser/installer/package-manifest.in b/browser/installer/package-manifest.in
