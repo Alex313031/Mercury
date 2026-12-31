@@ -5,6 +5,10 @@ outputs, and resumable localized releases. For downloading localization sources
 and running the commands, start with
 [CLI.md](CLI.md#prepare-translations-and-generate-language-packs).
 
+The [GitHub Actions workflow](GITHUB_ACTIONS.md#language-packs) prepares the
+pinned workspace and publishes one flat XPI ZIP per selected platform, with
+completion records and checksums. It reuses that set across CPU variants.
+
 Examples run from the Mercury repository root in Bash unless stated otherwise.
 On native Windows, use `py -3 mercury` and PowerShell environment syntax as
 shown in [CLI.md](CLI.md#run-commands-and-get-help).

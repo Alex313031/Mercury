@@ -1,24 +1,17 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "firefoxVersion": "162.0.2",
   "firefoxCommit": "240969af5975604545e2a230c17bcb3868808f45",
   "host": "x86_64-unknown-linux-gnu",
   "sdk": {
-    "method": "apple-cltools-pkg",
-    "version": "27.3",
-    "directory": "MacOSX27.3.sdk",
+    "method": "xcode-runner",
+    "version": "27.2",
+    "directory": "MacOSX27.2.sdk",
     "upstreamVersion": "27.2",
-    "reason": "The upstream Taskcluster SDK and Apple 27.2 package return HTTP 403; source accepts SDK >=27.2. SDK 27.3 is explicitly pinned and requires separate build acceptance.",
-    "product": "142-28105",
-    "artifact": "CLTools_macOSNMOS_SDK.pkg",
-    "url": "https://swcdn.apple.com/content/downloads/08/36/142-28105-A_F0FG4R1Z8A/izhlhjech0hbdntjjczgxtbxekul3hbw4l/CLTools_macOSNMOS_SDK.pkg",
-    "size": 72008211,
-    "sha256": "c83c0a30f02c70b1b36bc0b82aa8216ae8e0fb51fd768ce09072d7a1d4b356ec",
-    "appleTocSha1": "7f934377464eaa182bf2e2329217db157c6cefef",
-    "metadataURL": "https://swdist.apple.com/content/downloads/08/36/142-28105-A_F0FG4R1Z8A/izhlhjech0hbdntjjczgxtbxekul3hbw4l/CLTools_macOSNMOS_SDK.pkm",
-    "metadataSha256": "adde4fca1974dcbbb9fa9ba4cc19d0cb2deb8a3e1f9cb99ae3f115ce8dc74072",
-    "catalogURL": "https://swscan.apple.com/content/catalogs/others/index-27-26-15-14-13-12-10.16-10.15-10.14-10.13-10.12-10.11-10.10-10.9-mountainlion-lion-snowleopard-leopard.merged-1.sucatalog.gz",
-    "catalogSha256": "699027ba4fd5bf515227661c7bc1ce7f7543af2b5ebe829bfb32e2f60363461f"
+    "xcodeVersion": "27.2",
+    "xcodeBuild": "27B52",
+    "developerDirectory": "/Applications/Xcode_27.2.app/Contents/Developer",
+    "runner": "xcode-27"
   },
   "architectures": {
     "x64": {

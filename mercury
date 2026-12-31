@@ -14,7 +14,7 @@ COMMANDS = {
     ('linux',): ('linux', (), 'Prepare locked Linux tools and official PGO'),
     ('native',): ('native', (), 'Prepare official PGO for native Windows/macOS builds'),
     ('windows',): ('windows', (), 'Prepare and configure Linux-to-Windows MSVC builds'),
-    ('macos',): ('macos', (), 'Prepare and configure Linux-to-macOS x64/ARM64 builds'),
+    ('macos',): ('macos', (), 'Export macOS SDKs or prepare Linux-to-macOS x64/ARM64 builds'),
     ('build',): ('build', (), 'Build the selected profile and record its inputs'),
     ('run',): ('run', (), 'Run the recorded development build'),
     ('package',): ('package', (), 'Create native platform packages'),

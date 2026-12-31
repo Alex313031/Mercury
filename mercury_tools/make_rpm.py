@@ -279,7 +279,11 @@ def create_rpm(args):
     for path in (destination, receipt_path(destination)):
         if path.exists() or path.is_symlink():
             raise ValueError(f"Output already exists: {path}")
-    rpmdeps = Path(output(["rpm", "--eval", "%{_rpmconfigdir}"])) / "rpmdeps"
+    # Honor PATH like rpm/rpmbuild. CI supplies an adapter to the same pinned
+    # packaging container, while ordinary hosts retain the RPM-config fallback.
+    selected_rpmdeps = shutil.which("rpmdeps")
+    rpmdeps = (Path(selected_rpmdeps) if selected_rpmdeps else
+               Path(output(["rpm", "--eval", "%{_rpmconfigdir}"])) / "rpmdeps")
     if not rpmdeps.is_file() or not os.access(rpmdeps, os.X_OK):
         raise ValueError(f"RPM dependency generator is unavailable: {rpmdeps}")
     print(f"RPM: {PACKAGE_NAME} {version}-{release} ({arch}); input: {archive}", flush=True)

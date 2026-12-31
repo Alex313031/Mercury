@@ -4,6 +4,9 @@ This document covers build requirements, optimization policy, parallelism,
 and the checks used to reuse compiled binaries and publish packages. For
 commands and profile selection, start with the [command guide](CLI.md).
 Runtime OS and CPU requirements are in [SYSTEM_REQUIREMENTS.md](SYSTEM_REQUIREMENTS.md).
+For the hosted release matrix, see [GitHub Actions](GITHUB_ACTIONS.md).
+That workflow compiles on Ubuntu 26.04 and runs DEB/RPM generators in a pinned
+Ubuntu 22.04 container to retain the package dependency baseline.
 
 ## Prerequisites
 
@@ -18,7 +21,7 @@ See [GIT_SETUP.md](GIT_SETUP.md) for checkout management.
 | Linux releases with official PGO (default) | Linux x86-64; `linux prepare` deploys locked tools, x86-64/ARM64 sysroots, and PGO. Requires `zstd`; native ARM64 hosts use local PGO instead. |
 | Native Windows/macOS with official PGO (default) | Native Firefox bootstrap and SDK prerequisites, Clang/LLVM 22, Rust 1.95.0, and `native prepare --target windows`, `macos-x64`, or `macos-arm64`. Run `native check` on the matching host. |
 | Linux to Windows | Linux x86-64; `windows prepare` deploys locked tools, Microsoft SDK, and official PGO. Host tools include `zstd`, `cabextract`, and `msiextract` (from `msitools` on Debian). |
-| Linux to macOS | Linux x86-64; `macos prepare` deploys locked tools, Apple SDK, both PGO profiles, and DMG tools. Host tools include `zstd`, `cpio`, and `rsync`. |
+| Linux to macOS | Linux x86-64; first export the locked SDK on macOS, then import it with `macos prepare --sdk-bundle ... --sdk-sha256 ...`. Preparation deploys tools, both PGO profiles, and DMG tools. Requires `zstd` and `rsync`. Actions handles SDK transfer automatically. |
 
 All PGO/tool preparation commands need a Python installation with
 `tarfile.data_filter` support. Firefox bootstrap does not replace these extra
@@ -44,6 +47,8 @@ distribution baseline when targeting older systems.
 
 RPM packaging requires a Linux host with `rpmbuild`, `rpm`, its `rpmdeps`
 dependency generator, and `desktop-file-validate` (from `desktop-file-utils`).
+`rpmdeps` is resolved from PATH first, then RPM's configuration directory; CI
+uses this to keep dependency scanning in the same container as `rpmbuild`.
 On Debian, the `rpm` and `desktop-file-utils` packages supply the RPM and desktop
 tools. A prepared `L10NBASEDIR` supplies the same desktop translations used by
 DEB packaging. Firefox's `repackage-desktop-file` Python environment supplies

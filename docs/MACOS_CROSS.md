@@ -2,8 +2,8 @@
 
 Mercury builds separate Intel and Apple silicon releases on a Linux x86-64
 host, using locked tools, an Apple SDK, and architecture-specific official
-Firefox PGO. Compilation and DMG creation do not require a macOS runner;
-runtime validation requires the target system.
+Firefox PGO. SDK export uses macOS with the locked Xcode; subsequent compilation
+and DMG creation run on Linux. Runtime validation requires the target system.
 
 This guide covers the macOS toolchain and packaging requirements. General
 commands are in [CLI.md](CLI.md#build-macos-releases-on-linux), and shared build
@@ -14,7 +14,7 @@ rules are in [BUILDING.md](BUILDING.md). Examples use Bash from the Mercury root
 Prepare a full Firefox checkout at the commit in
 [`release.json`](../release.json), using Linux bootstrap and its host build
 dependencies. Set `MOZ_SRC_DIR` to the checkout root. Additional host tools are
-Git, Python 3 with `tarfile.data_filter`, `zstd`, `cpio`, and `rsync`.
+Git, Python 3 with `tarfile.data_filter`, `zstd`, and `rsync`.
 
 | Target | Setup profile | Object directory under Firefox | Configured minimum OS | CPU baseline/tuning |
 | --- | --- | --- | --- | --- |
@@ -36,12 +36,15 @@ target. Keep it aligned with `release.json` and the two cross mozconfigs.
 
 The deployment includes Clang, Rust and its target libraries, cctools/ld64,
 the Apple SDK, and HFS+/DMG creation and inspection tools. SDK preparation
-extracts the verified package data without running an Apple installer.
+imports a checked archive exported from the selected Xcode installation.
 
-The current lock uses SDK **27.3**, while its upstream reference uses **27.2**.
-The reason and provenance are recorded in the lock's `sdk` entry. Treat this as
-an explicit input difference, not an exact reproduction of Mozilla's release
-environment. Revalidate full builds and minimum-OS behavior when changing it.
+The current lock uses SDK **27.2**, matching the upstream SDK version, from
+Xcode **27.2** build **27B52** on the `xcode-27` hosted runner. The lock records
+the Xcode path and versions; each export records the archive hash and runner
+identity. This replaces the previous Command Line Tools package extraction.
+The changed lock selects a new installation directory and leaves older
+deployments untouched. Revalidate full builds and minimum-OS behavior after
+this SDK change.
 
 Both release profiles use `--enable-profile-use=cross`,
 `--enable-lto=thin,cross`, and `--enable-linker=ld64`. Each consumes its own
@@ -54,15 +57,33 @@ using native tools and LLVM's linker instead of this Linux cross deployment.
 
 ## Prepare and check the deployment
 
-After bootstrapping the pinned Firefox checkout:
+The [Actions workflow](GITHUB_ACTIONS.md) exports and transfers the SDK
+automatically. For a local Linux build, download its `macos-sdk-<run>-<attempt>`
+artifact, extract the bundle, and copy the archive SHA-256 from the SDK job's
+summary. Keep `macos-sdk.tar.xz`, `macos-sdk.json`, and `SHA256SUMS` together.
+After preparing the pinned Firefox checkout:
 
 ```bash
 export MOZ_SRC_DIR=/path/to/firefox
 # Optional: keep this setting for subsequent build and packaging commands.
 # export MERCURY_MACOS_ROOT=/path/to/mercury-macos
-./mercury macos prepare
+./mercury macos prepare --sdk-bundle /path/to/macos-sdk \
+  --sdk-sha256 HASH_FROM_THE_SDK_JOB_SUMMARY
 ./mercury macos check
 ```
+
+Alternatively, export from a Mac with the exact locked Xcode installed, using
+the same Mercury revision as the Linux checkout:
+
+```bash
+./mercury macos export-sdk --output /path/to/new-sdk-bundle
+```
+
+Transfer that bundle and the printed SHA-256 to Linux and use the import command
+above. The hash is for `macos-sdk.tar.xz`, not the outer Actions artifact ZIP.
+Export does not compile anything. It checks Xcode/SDK versions, normalizes the
+archive metadata, and rejects links outside the SDK. Import checks the lock,
+archive size/hash, and safe extraction paths before recording the installation.
 
 The default root is `$HOME/.mozbuild/mercury-macos`. `--root DIRECTORY` overrides
 it for an individual `macos` command only; export `MERCURY_MACOS_ROOT` when
@@ -71,13 +92,16 @@ using a custom root across `setup`, `build`, `package`, and `l10n repack`.
 `prepare` installs both architectures regardless of `--arch`. It downloads
 missing archives with four workers, verifies their sizes and hashes, and
 extracts into a temporary directory before publishing the installation. An
-existing deployment is checked and reused. Matching archives can also be
+existing deployment is checked and reused; once installed under the current
+lock, plain `macos prepare` needs no bundle arguments. Matching archives can also be
 copied from the local Windows cross-tool cache; a Windows deployment is not
 required. System compilers are not replaced.
 
 | Command | What it validates or changes |
 | --- | --- |
-| `macos prepare` | Obtains and extracts locked inputs, writes the installation receipt, then checks both targets |
+| `macos export-sdk --output DIRECTORY` | Exports the locked SDK on macOS; refuses an existing output directory |
+| `macos prepare --sdk-bundle DIRECTORY --sdk-sha256 HASH` | Imports the SDK, deploys locked tools, writes the receipt, then checks both targets |
+| `macos prepare` | Checks and reuses an existing deployment under the current lock |
 | `macos check --arch x64` | Checks receipt/file identities, compiler availability, PGO readability, Rust target libraries, and required packaging executables |
 | `macos configure --arch x64` | Applies Mercury source preparation, installs the target mozconfig, and runs real Firefox configuration and compiler probes |
 
@@ -102,7 +126,7 @@ Deployment records and logs are stored beneath the selected root:
 | Path | Contents |
 | --- | --- |
 | `toolchains/<lock-hash-prefix>/` | Installed tools, SDK, and PGO; the prefix is the first 16 characters of the lock's SHA-256 |
-| `toolchains/<lock-hash-prefix>/.mercury-macos.json` | Lock identity and selected SDK/PGO/JAR-log checksums |
+| `toolchains/<lock-hash-prefix>/.mercury-macos.json` | Lock identity, SDK export manifest, and selected SDK/PGO/JAR-log checksums |
 | `configure-results.json` | Target configuration results for the recorded source and lock |
 | `logs/configure-{arm64,x64}.log` | Output from the corresponding configure run |
 | `downloads/` | Verified archives reusable for another installation |
@@ -191,16 +215,17 @@ import json
 from pathlib import Path, PurePosixPath
 
 lock = json.loads(Path('build-config/macos-cross.json').read_text())
-for item in [*lock['artifacts'], lock['sdk']]:
+for item in lock['artifacts']:
     name = f"{item['sha256']}-{PurePosixPath(item['artifact']).name}"
     print(item['url'], item['size'], name, sep='\t')
 PY
 ```
 
-Run `macos prepare` after populating the cache. When extraction is needed, it
+For a fresh deployment, also retain the separately exported SDK bundle and its
+trusted SHA-256. Pass them to `macos prepare` after populating the cache. When extraction is needed, it
 rechecks archive sizes and hashes; do not manually extract files or manufacture
 installation receipts. With all archives, source, and host dependencies
-available, tool preparation can reuse the cache offline. Build-time dependency
+available, tool preparation can reuse the cache and SDK bundle offline. Build-time dependency
 availability is a separate requirement.
 
 Back up the cache with its input lock: Taskcluster artifacts have expiration

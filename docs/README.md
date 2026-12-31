@@ -17,6 +17,8 @@ Firefox and localization revisions are pinned in [release.json](../release.json)
 
 ## Cross-compilation and releases
 
+- [GitHub Actions](GITHUB_ACTIONS.md): hosted builds for all release variants,
+  SDK transfer, Linux DEB/RPM, XPI bundles, caches, and build artifacts.
 - [Windows cross-compilation](WINDOWS_CROSS.md): Linux-hosted MSVC toolchain,
   official PGO, CPU profiles, packaging, and download caches.
 - [macOS cross-compilation](MACOS_CROSS.md): Linux-hosted Intel and Apple silicon

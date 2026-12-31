@@ -4,9 +4,12 @@ This guide covers release selection, artifact assembly, and target-system
 acceptance. For command tutorials, use [CLI.md](CLI.md); for dependencies and
 build-record requirements, use [BUILDING.md](BUILDING.md).
 
-The current GitHub Actions regenerate branding and installer inputs. They do
-not build or publish the browser release matrix. The workflow below assembles
-artifacts locally and leaves publication to the release maintainer.
+[GitHub Actions](GITHUB_ACTIONS.md) can build the complete browser matrix,
+Linux DEB/RPM packages, and one XPI bundle per platform. Windows and macOS use
+Linux cross builds; a macOS runner exports the SDK. Separate workflows regenerate
+branding and installer inputs. The commands below remain the local assembly
+route. Both routes leave target-system acceptance and publication to the release
+maintainer.
 
 ## Release model
 

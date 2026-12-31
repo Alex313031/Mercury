@@ -322,17 +322,22 @@ prerequisites, download caches, and validation requirements.
 
 ## Build macOS releases on Linux
 
-Use a Linux x86-64 host. Prepare the locked tools, SDK, and both PGO profiles:
+Use a Linux x86-64 host. Obtain an SDK bundle from the macOS runner as described
+in [the SDK guide](MACOS_CROSS.md#prepare-and-check-the-deployment), then prepare
+the locked tools, SDK, and both PGO profiles:
 
 ```bash
-./mercury macos prepare
+./mercury macos prepare --sdk-bundle /path/to/macos-sdk \
+  --sdk-sha256 HASH_FROM_THE_SDK_JOB_SUMMARY
 ./mercury macos check
 ./mercury setup --mac-cross
 ./mercury build
 ./mercury package
 ```
 
-This builds Intel AVX2. Use `setup --mac-arm-cross` for ARM64. The profiles
+After the first import, `macos prepare` reuses the current deployment without
+bundle arguments. [GitHub Actions](GITHUB_ACTIONS.md) handles the export/import
+automatically. This builds Intel AVX2. Use `setup --mac-arm-cross` for ARM64. The profiles
 consume architecture-specific official PGO, use Thin cross-language LTO, and
 explicitly select DMG output.
 

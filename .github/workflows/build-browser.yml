@@ -1,0 +1,265 @@
+name: Build Mercury
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Platform or CPU variant
+        type: choice
+        default: all
+        options:
+          - all
+          - linux
+          - windows
+          - macos
+          - linux-sse3
+          - linux-sse4
+          - linux-avx
+          - linux-avx2
+          - linux-arm64
+          - windows-sse3
+          - windows-sse4
+          - windows-avx
+          - windows-avx2
+          - macos-x64
+          - macos-arm64
+      langpacks:
+        description: Build all language packs once per selected platform
+        type: boolean
+        default: true
+      linux_packages:
+        description: Also create DEB and RPM for each selected Linux variant
+        type: boolean
+        default: true
+      jobs:
+        description: Make jobs per runner (auto uses 3, or 2 for Windows)
+        type: choice
+        default: auto
+        options: [auto, '1', '2', '3', '4']
+
+permissions:
+  contents: read
+
+# Avoid overlapping full matrices on the same branch; never cancel a build to
+# make room for another dispatch. No workflow publishes a release automatically.
+concurrency:
+  group: build-mercury-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  plan:
+    name: Freeze inputs and export corresponding Mercury source
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      firefox: ${{ steps.plan.outputs.firefox }}
+      l10n: ${{ steps.plan.outputs.l10n }}
+      version: ${{ steps.plan.outputs.version }}
+      build_id: ${{ steps.plan.outputs.build_id }}
+      sdk: ${{ steps.plan.outputs.sdk }}
+      sdk_runner: ${{ steps.plan.outputs.sdk_runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Plan the release matrix
+        id: plan
+        env:
+          CI_TARGET: ${{ inputs.target }}
+          CI_LANGPACKS: ${{ inputs.langpacks }}
+          CI_LINUX_PACKAGES: ${{ inputs.linux_packages }}
+        run: python3 -m mercury_tools.ci plan
+      - name: Export source and revision records
+        run: ./mercury source export "$RUNNER_TEMP/mercury-source"
+      - name: Upload source recipe
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mercury-source-${{ steps.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mercury-source/
+          if-no-files-found: error
+          retention-days: 14
+
+  sdk:
+    name: Export the locked macOS SDK from Xcode
+    needs: plan
+    if: needs.plan.outputs.sdk == 'true'
+    runs-on: ${{ needs.plan.outputs.sdk_runner }}
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.sdk.outputs.sha256 }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Export and checksum the selected SDK
+        id: sdk
+        shell: bash
+        run: |
+          ./mercury macos export-sdk --output "$RUNNER_TEMP/macos-sdk"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          record = json.loads((Path(os.environ['RUNNER_TEMP']) / 'macos-sdk/macos-sdk.json').read_text())
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f"sha256={record['archive']['sha256']}\n")
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f"SDK {record['sdk']['version']}; Xcode {record['sdk']['xcodeVersion']} "
+                            f"({record['sdk']['xcodeBuild']}).\n\nArchive SHA-256: `{record['archive']['sha256']}`\n")
+          PY
+      - name: Transfer SDK to Linux jobs in this run
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-sdk-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/macos-sdk/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  build:
+    name: ${{ matrix.id }}
+    needs: [plan, sdk]
+    # SDK export failure must not discard independent Linux/Windows builds.
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: mercury
+    env:
+      CI_VARIANT: ${{ matrix.variant }}
+      CI_KIND: ${{ matrix.kind }}
+      CI_L10N: ${{ matrix.l10n }}
+      CI_LINUX_PACKAGES: ${{ matrix.packages }}
+      CI_JOBS: ${{ inputs.jobs }}
+      CI_SDK_SHA256: ${{ needs.sdk.outputs.sha256 }}
+      MOZ_BUILD_DATE: ${{ needs.plan.outputs.build_id }}
+    steps:
+      - name: Require successful SDK export for macOS targets
+        if: matrix.platform == 'macos' && needs.sdk.result != 'success'
+        working-directory: ${{ github.workspace }}
+        run: |
+          echo 'The macOS SDK export failed. See the SDK job before retrying this target.' >&2
+          exit 1
+      - name: Check out the exact Mercury revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: mercury
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Select directories and conservative parallelism
+        run: python3 -m mercury_tools.ci environment
+      - name: Reclaim runner space and install host dependencies
+        timeout-minutes: 20
+        run: python3 -m mercury_tools.ci host
+      - name: Prepare the fixed Linux DEB/RPM packaging environment
+        if: matrix.packages
+        timeout-minutes: 15
+        run: python3 -m mercury_tools.ci prepare-packaging
+      - name: Check out pinned Firefox source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mozilla-firefox/firefox
+          ref: ${{ needs.plan.outputs.firefox }}
+          path: firefox
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Check out pinned upstream translations
+        if: matrix.l10n
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mozilla-l10n/firefox-l10n
+          ref: ${{ needs.plan.outputs.l10n }}
+          path: firefox-l10n
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Download this run's SDK export
+        if: matrix.platform == 'macos'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.sdk.outputs.artifact_id }}
+          path: ${{ runner.temp }}/macos-sdk
+          merge-multiple: true
+      - name: Restore verified tool download cache
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/mercury-tools/${{ matrix.platform }}/downloads
+          key: mercury-tools-v1-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform }}-${{ hashFiles(format('mercury/build-config/{0}', matrix.lock)) }}
+      - name: Deploy pinned compilers, sysroots, SDK and official PGO
+        timeout-minutes: 30
+        run: python3 -m mercury_tools.ci tools
+      - name: Save verified downloads before the long build
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/mercury-tools/${{ matrix.platform }}/downloads
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: Apply optional repository API-key override
+        env:
+          MERCURY_GOOGLE_API_KEY: ${{ secrets.MERCURY_GOOGLE_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          value = os.environ.get('MERCURY_GOOGLE_API_KEY')
+          if value:
+              path = Path('mozconfigs/ga')
+              path.write_text(value.strip() + '\n', encoding='utf-8')
+              path.chmod(0o600)
+          PY
+      - name: Apply Mercury patches, branding and localization overlays
+        timeout-minutes: 20
+        run: python3 -m mercury_tools.ci configure
+      - name: Compile the browser with official PGO and the selected LTO policy
+        if: matrix.kind == 'browser'
+        timeout-minutes: 240
+        run: python3 -m mercury_tools.ci build
+      - name: Create and validate native packages and optional DEB/RPM
+        if: matrix.kind == 'browser'
+        timeout-minutes: 35
+        run: python3 -m mercury_tools.ci package
+      - name: Build, validate and bundle all platform language packs
+        if: matrix.kind == 'langpacks'
+        timeout-minutes: 250
+        run: python3 -m mercury_tools.ci langpacks
+      - name: Record output checksums and workflow provenance
+        run: python3 -m mercury_tools.ci collect
+      - name: Upload completed outputs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mercury-${{ needs.plan.outputs.version }}-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ github.workspace }}/artifacts/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Upload resource diagnostics even after failure
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: diagnostics-${{ matrix.id }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/mercury-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7

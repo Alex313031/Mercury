@@ -35,6 +35,10 @@ Follow the [command guide](docs/CLI.md) for environment setup, Firefox bootstrap
 profile selection, building, packaging, and language packs. Host dependencies
 and optimization policy are in the [build reference](docs/BUILDING.md).
 
+The [GitHub Actions guide](docs/GITHUB_ACTIONS.md) covers hosted builds for all
+11 release variants, Linux DEB/RPM, and multilingual XPI bundles. Windows and
+macOS are cross-compiled on Linux; a macOS runner supplies the locked SDK.
+
 For a fresh build using existing toolchains, see
 [full source cleanup](docs/GIT_SETUP.md#full-cleanup-with-existing-toolchains).
 `./mercury source clean --dry-run` previews the files to remove.
