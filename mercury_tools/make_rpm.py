@@ -167,15 +167,18 @@ def private_requirements(payload, rpmdeps, env):
                           input="\n".join(native) + "\n").splitlines()
     libraries = sorted({line.split(" ", 1)[0] for line in capabilities
                         if ".so" in line.split(" ", 1)[0]})
+    if not libraries:
+        raise ValueError("RPM dependency scanning found no bundled shared libraries.")
     if any(not re.fullmatch(r"[A-Za-z0-9_.+()\-]+", name) for name in libraries):
         raise ValueError("Unsupported private-library capability from rpmdeps.")
-    return "^(" + "|".join(re.escape(name) for name in libraries) + ")$" if libraries else "^$"
+    return "^(" + "|".join(re.escape(name) for name in libraries) + ")$"
 
 
 def write_spec(work, base, release, variant, private, files):
     values = {"VERSION": base["identity"]["version"], "RELEASE": release,
               "ARCH": base["identity"]["architecture"], "VARIANT": variant,
-              "PRIVATE_REQUIRES": private}
+              # RPM macro expansion consumes one level of backslash escaping.
+              "PRIVATE_REQUIRES": private.replace("\\", "\\\\")}
     template = REPOSITORY_ROOT / "packaging/rpm/mercury.spec.in"
     spec = work / "SPECS/mercury.spec"
     spec.write_text(Template(template.read_text()).substitute(values))
@@ -191,7 +194,7 @@ def write_spec(work, base, release, variant, private, files):
     return spec
 
 
-def verify_rpm(path, base, release, expected, work, env):
+def verify_rpm(path, base, release, expected, private, work, env):
     rpm = ["rpm", "--dbpath", str(work / "rpmdb")]
     subprocess.run([*rpm, "--checksig", "--nosignature", str(path)], env=env, check=True)
     actual = output([*rpm, "-qp", "--queryformat",
@@ -214,8 +217,13 @@ def verify_rpm(path, base, release, expected, work, env):
         changed = sorted(name for name in actual_files.keys() | expected.keys()
                          if actual_files.get(name) != expected.get(name))
         raise ValueError(f"RPM altered the staged payload: {', '.join(changed[:10])}")
-    return {key: output([*rpm, "-qp", "--" + key, str(path)], env=env).splitlines()
-            for key in ("requires", "provides")}
+    dependencies = {key: output([*rpm, "-qp", "--" + key, str(path)], env=env).splitlines()
+                    for key in ("requires", "provides")}
+    for key, entries in dependencies.items():
+        leaked = [entry for entry in entries if re.fullmatch(private, entry.split(" ", 1)[0])]
+        if leaked:
+            raise ValueError(f"RPM {key} exposes bundled libraries: {', '.join(leaked[:10])}")
+    return dependencies
 
 
 def publish(staged, record, destination):
@@ -304,7 +312,7 @@ def create_rpm(args):
         if len(produced) != 1:
             raise ValueError(f"Expected exactly one binary RPM, found {len(produced)}.")
         staged = produced[0]
-        dependencies = verify_rpm(staged, base, release, files, work, env)
+        dependencies = verify_rpm(staged, base, release, files, private, work, env)
         if (sha256_file(archive) != base["sha256"]
                 or json.loads(receipt_path(archive).read_text()) != base
                 or build_inputs(source) != inputs or packaging_inputs() != packaging

@@ -1,5 +1,7 @@
 #!/usr/bin/make -f
 
+export DEB_BUILD_OPTIONS := $(strip $(filter-out nocheck,$(DEB_BUILD_OPTIONS)) nocheck)
+
 %:
 	dh $@
 
@@ -9,6 +11,9 @@ override_dh_strip_nondeterminism:
 override_dh_install:
 	dh_install
 	install -m 0755 debian/mercury-launcher debian/mercury-browser/usr/bin/mercury-browser
+
+override_dh_shlibdeps:
+	dh_shlibdeps -l"$(CURDIR)/debian/mercury-browser/usr/lib/mercury"
 
 # Preserve the binaries from the validated browser archive.
 override_dh_dwz:

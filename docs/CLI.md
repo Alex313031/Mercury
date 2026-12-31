@@ -395,6 +395,27 @@ the archive. Optional `DEB_ARCH` explicitly selects an architecture that must
 match that detection; a conflicting value is rejected. `DEB_BUILD_NUMBER`
 defaults to `1`.
 
+When creating ARM64 DEBs on an amd64 Debian host, provision target runtime
+libraries for dependency scanning. For Debian 13 or later:
+
+```bash
+sudo dpkg --add-architecture arm64
+sudo apt update
+sudo apt install --no-install-recommends \
+  libc6:arm64 libgcc-s1:arm64 libstdc++6:arm64 \
+  libgtk-3-0t64:arm64 libasound2t64:arm64 \
+  libdbus-glib-1-2:arm64 libx11-xcb1:arm64
+```
+
+On Debian 12, use `libgtk-3-0:arm64` and `libasound2:arm64` instead of the two
+`t64` package names. The configured APT repositories must offer ARM64 packages.
+These packages provide the target libraries and their dpkg dependency metadata;
+the Firefox compiler sysroot cannot replace that metadata. Reuse the existing
+browser TAR and rerun `mercury deb` after provisioning. An ARM64-native Debian
+packaging environment can also supply these libraries without adding a foreign
+architecture. A packaging host newer than the intended runtime baseline may
+produce stricter dependencies; validate on the distributions you support.
+
 To create an unsigned RPM from a recorded Linux en-US archive, keep the matching
 release profile selected and set `L10NBASEDIR` to a prepared translation
 workspace. The command uses the host's RPM tools and reuses the browser binaries:
