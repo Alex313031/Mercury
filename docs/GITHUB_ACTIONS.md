@@ -87,8 +87,10 @@ still include the variant, run ID, and attempt to distinguish separate runs.
 
 `all` with language packs enabled creates 11 browser jobs and 3 language-pack
 jobs, in addition to the planning and SDK-export jobs. At most four matrix jobs
-run concurrently. Each job has its own Firefox checkout, mozconfig, object
-directory, and generated localization workspace.
+run concurrently. Each job has its own Firefox checkout, mozconfig, and object
+directory. Only language-pack jobs and Linux jobs that create DEB/RPM prepare
+a localization workspace and set `L10NBASEDIR`. Other browser jobs
+leave it unset so Firefox does not require an unused translation directory.
 
 The planning job freezes the Mercury commit, reads Firefox and localization
 commits from `release.json`, and creates one UTC BuildID for the entire run.
@@ -124,9 +126,11 @@ Linux release. Jobs with DEB/RPM disabled do not prepare this container.
 ## Language packs
 
 Each selected platform gets one `langpacks-<platform>` job. It prepares a target
-and runs `l10n repack --all-locales --langpacks-only`; it does not compile another
-browser. The representative profiles are Linux SSE3, Windows cross SSE3, and
-macOS x64. XPIs contain localization resources and are independent of CPU ISA;
+and runs `l10n repack --all-locales --langpacks-only`. The repack command runs
+configure on the fresh object directory before reading configuration values or
+building XPIs; it does not compile another browser. The representative profiles
+are Linux SSE3, Windows cross SSE3, and macOS x64. XPIs contain localization
+resources and are independent of CPU ISA;
 they are reused across the selected platform's CPU variants.
 
 At the current pin, each platform produces 102 XPIs. Linux/Windows use `ja`;

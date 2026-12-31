@@ -52,6 +52,8 @@ Options:
 
 Full repacks require the base package and its .mercury.json record even on
 resume. Old directories without provenance must be regenerated.
+Language-pack-only mode configures fresh object directories automatically;
+it does not require a compiled browser or a base package.
 Windows repacks require a ZIP base, not an EXE installer. Keep the base and its
 record outside localization output/staging directories. A base named target.*
 in the object directory's dist folder must be copied elsewhere before repacking.
@@ -418,25 +420,31 @@ def prepare_repackage_environment(
     firefox_directory: Path, workspace: Path, platform: str, env: dict,
     *, base_package: Optional[Path] = None, destination: Optional[Path] = None,
 ) -> dict:
-    environment = build_environment(firefox_directory, env=env)
-    if build_platform(environment) != platform:
-        raise ValueError('Configured Firefox target differs from the selected platform.')
+    environment = build_environment(firefox_directory, verbose=False, env=env)
     topobjdir = native_path(environment['topobjdir']).resolve()
     if base_package is not None:
         if destination is None:
             raise ValueError('A localization destination is required for a base package.')
         validate_base_location(base_package, topobjdir, destination)
-    try:
-        validate_repackage_environment(environment, workspace, platform, topobjdir)
-    except ValueError:
-        print('Updating the object directory localization configuration...', flush=True)
-        run(
-            mach_command(['configure', '--enable-ui-locale=en-US',
-                          f'--with-l10n-base={workspace}']),
-            cwd=firefox_directory, env=env,
-        )
+    if (topobjdir / 'config.status').is_file():
         environment = build_environment(firefox_directory, env=env)
-        validate_repackage_environment(environment, workspace, platform, topobjdir)
+        if build_platform(environment) != platform:
+            raise ValueError('Configured Firefox target differs from the selected platform.')
+        try:
+            validate_repackage_environment(environment, workspace, platform, topobjdir)
+        except ValueError:
+            pass
+        else:
+            return environment
+
+    print('Configuring the object directory for localization...', flush=True)
+    run(
+        mach_command(['configure', '--enable-ui-locale=en-US',
+                      f'--with-l10n-base={workspace}']),
+        cwd=firefox_directory, env=env,
+    )
+    environment = build_environment(firefox_directory, env=env)
+    validate_repackage_environment(environment, workspace, platform, topobjdir)
     return environment
 
 

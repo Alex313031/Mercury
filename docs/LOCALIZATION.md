@@ -140,9 +140,10 @@ contains one identifier per line and allows `#` comments.
 | Full repack, without `--langpacks-only` | Matching recorded en-US package required | Localized application packages plus XPIs |
 | Either mode with `--dry-run` | Not inspected | Validated locale plan; no generated packages |
 
-Both real modes need a configured target and its tools. Language-pack-only
-mode runs `mach build langpack-<locale>` targets; it does not rebuild the full
-browser or retrain PGO. Full repacks reuse the base's native binaries, so each
+Both real modes need a target selected with `setup` and its prepared tools.
+The wrapper runs configure if the object directory has no `config.status`.
+Language-pack-only mode runs `mach build langpack-<locale>` targets; it does not
+rebuild the full browser or retrain PGO. Full repacks reuse the base's native binaries, so each
 CPU/architecture variant needs its own matching base and output directory.
 
 Windows MSVC and macOS cross repacks use their selected locked environments

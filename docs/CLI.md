@@ -511,8 +511,9 @@ Generate one XPI per supported external locale:
   --dest "$HOME/mercury-langpacks-windows"
 ```
 
-This needs a configured target and its tools, but no base ZIP or `--package`.
-It runs language-pack build targets, may update configure, and does not rebuild
+This needs a target selected with `setup` and its prepared tools, but no base
+ZIP or `--package`. It configures a fresh object directory automatically,
+then runs language-pack build targets. It does not rebuild
 the full browser or retrain PGO. XPIs appear in locale subdirectories;
 `SHA256SUMS` and `localization-manifest.tsv` describe the results. Check the
 exit code and `# overall=success`: manifest progress alone does not mean that

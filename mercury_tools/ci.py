@@ -112,7 +112,7 @@ def environment():
         raise ValueError("Missing shared workflow BuildID.")
     source = workspace / "firefox"
     values = {
-        "MOZ_SRC_DIR": source, "L10NBASEDIR": workspace / "l10n",
+        "MOZ_SRC_DIR": source,
         "MERCURY_PGO_MODE": "official", "MOZ_MAKE_FLAGS": f"-j{jobs}",
         "MOZ_SIMPLE_PACKAGE_NAME": f"mercury-{FIREFOX_VERSION}.en-US.{name}",
         "MACH_BUILD_PYTHON_NATIVE_PACKAGE_SOURCE": "none",
@@ -121,6 +121,8 @@ def environment():
         "CI_DIAGNOSTICS": temporary / "mercury-diagnostics",
         "CI_LANGPACK_DIR": temporary / "mercury-langpacks",
     }
+    if os.environ.get("CI_L10N") == "true":
+        values["L10NBASEDIR"] = workspace / "l10n"
     values.update({f"MERCURY_{system.upper()}_ROOT": temporary / "mercury-tools" / system
                    for system in LOCKS})
     append_values("GITHUB_ENV", values)
