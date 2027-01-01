@@ -2,7 +2,7 @@
 
 # Copyright (c) 2026 Alex313031 and gz83.
 
-"""GitHub-hosted build orchestration; browser work stays in the Mercury CLI."""
+"""GitHub Actions orchestration; browser work stays in the Mercury CLI."""
 
 import argparse
 import datetime
@@ -82,7 +82,8 @@ def plan():
         "firefox": FIREFOX_COMMIT, "l10n": L10N_COMMIT, "version": FIREFOX_VERSION,
         "build_id": datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S"),
         "sdk": str(any(row["platform"] == "macos" for row in rows)).lower(),
-        "sdk_runner": locks["macos"]["sdk"]["runner"] if "macos" in locks else "xcode-27",
+        # Keep a valid label when the SDK job is skipped for non-macOS targets.
+        "sdk_runner": locks["macos"]["sdk"]["runner"] if "macos" in locks else "ubuntu-26.04",
     }
     append_values("GITHUB_OUTPUT", values)
     print(json.dumps(rows, indent=2))

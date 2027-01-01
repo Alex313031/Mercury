@@ -48,7 +48,8 @@ def load_lock() -> dict:
         seen.add(key)
     sdk = lock["sdk"]
     if (sdk.get("method") != "xcode-runner"
-            or sdk.get("runner") != "xcode-27"
+            or not isinstance(sdk.get("runner"), str)
+            or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", sdk["runner"]) is None
             or re.fullmatch(r"\d+\.\d+", sdk["version"]) is None
             or sdk["directory"] != f"MacOSX{sdk['version']}.sdk"
             or re.fullmatch(r"\d+\.\d+(?:\.\d+)?", sdk["xcodeVersion"]) is None

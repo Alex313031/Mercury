@@ -11,7 +11,7 @@
     "xcodeVersion": "27.2",
     "xcodeBuild": "27B52",
     "developerDirectory": "/Applications/Xcode_27.2.app/Contents/Developer",
-    "runner": "xcode-27"
+    "runner": "namespace-profile-mercury-macos-sdk"
   },
   "architectures": {
     "x64": {

@@ -1,12 +1,12 @@
 # Building Mercury with GitHub Actions
 
 [`Build Mercury`](../.github/workflows/build-browser.yml) builds the release
-profiles on GitHub-hosted runners. Source preparation, compilation, native
+profiles on GitHub-hosted Linux runners. Source preparation, compilation, native
 packaging, and XPI generation use `ubuntu-26.04` x86-64. DEB/RPM generators run
 in a pinned Ubuntu 22.04 container on that runner to preserve their packaging
 baseline. Windows uses the existing Linux/MSVC cross toolchain;
-macOS uses the existing Linux cross toolchain. A separate `xcode-27` job exports
-the locked macOS SDK before the macOS jobs start.
+macOS uses the existing Linux cross toolchain. A separate macOS job exports
+the locked SDK before the macOS cross-build jobs start.
 
 The workflow calls Mercury's existing preparation, build, packaging, and
 localization commands. It retains the pinned Firefox/l10n revisions, official
@@ -32,10 +32,10 @@ Open **Actions → Build Mercury → Run workflow**, select the branch, and choo
 | `linux_packages` | Add DEB and RPM to every selected Linux browser variant; defaults to enabled |
 | `jobs` | Make parallelism per runner; `auto` uses up to 3 jobs, or 2 for Windows; explicit choices are 1–4 |
 
-No self-hosted runner is needed. The workflow has read-only repository
-permissions and does not publish releases, push commits, sign installers, or
-notarize macOS applications. Existing ad-hoc signing performed by the upstream
-build remains part of the macOS build.
+The workflow has read-only repository permissions and does not publish
+releases, push commits, sign installers, or notarize macOS applications.
+Existing ad-hoc signing performed by the upstream build remains part of the
+macOS build.
 
 An optional repository secret, `MERCURY_GOOGLE_API_KEY`, overrides the tracked
 build key for these jobs. Without it, the checkout's existing `mozconfigs/ga`
@@ -149,7 +149,11 @@ unchanged; a successful CI build does not mark draft translations as reviewed.
 
 ## SDK transfer and tool caches
 
-The SDK lock selects Xcode **27.2**, build **27B52**, and macOS SDK **27.2**.
+The [SDK lock](../build-config/macos-cross.json) selects Xcode **27.2**, build
+**27B52**, and macOS SDK **27.2**.
+The selected image must provide
+`/Applications/Xcode_27.2.app/Contents/Developer`; the export command sets
+`DEVELOPER_DIR` explicitly and checks the Xcode build and SDK version.
 `macos export-sdk` checks the installed Xcode and SDK, then creates a normalized
 archive and manifest on the macOS runner. The Linux jobs download that run's
 SDK artifact by immutable artifact ID, verify its SHA-256 against the export
@@ -158,10 +162,13 @@ The installation receipt and CI output record retain the SDK identity.
 
 SDK export fails if the runner no longer provides the locked Xcode; it never
 silently selects the default or a newer version. Update and review the SDK lock
-when migrating. Runner labels and installed software are maintained by GitHub;
-see the [runner image inventory](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md).
+when migrating.
 An SDK-export failure blocks the macOS targets; Linux and Windows jobs can still
 finish independently.
+
+After changing the SDK lock, export a fresh bundle from that Mercury revision.
+Bundles and deployment receipts must match the current lock. Existing local
+deployments are left intact.
 
 Only downloaded Mozilla tool archives are cached. Cache keys include
 the platform and complete input-lock hash; preparation revalidates downloads.
@@ -202,9 +209,10 @@ Partial build directories are not published. DEB packaging currently has no
 separate native `.mercury.json` receipt; its checksum and CI record accompany the
 validated base archive and build record. RPM and native archives have receipts.
 
-Jobs reclaim unused hosted-runner software and allocate up to 16 GiB of additional
-swap while reserving disk for sources, tools, and outputs. This provisioning
-helper refuses to run on ordinary developer machines or self-hosted runners.
+Linux build jobs reclaim unused hosted-runner software and allocate up to
+16 GiB of additional swap while reserving disk for sources, tools, and outputs.
+This provisioning helper refuses to run on ordinary developer machines or
+self-hosted runners; the macOS SDK-export job does not call it.
 Compiler parallelism is deliberately limited; optimization flags are unchanged.
 The reported process peak RSS does not include processes started by Docker's
 daemon; sampled host memory/swap and the Actions log help diagnose container

@@ -39,12 +39,14 @@ the Apple SDK, and HFS+/DMG creation and inspection tools. SDK preparation
 imports a checked archive exported from the selected Xcode installation.
 
 The current lock uses SDK **27.2**, matching the upstream SDK version, from
-Xcode **27.2** build **27B52** on the `xcode-27` hosted runner. The lock records
-the Xcode path and versions; each export records the archive hash and runner
-identity. This replaces the previous Command Line Tools package extraction.
-The changed lock selects a new installation directory and leaves older
-deployments untouched. Revalidate full builds and minimum-OS behavior after
-this SDK change.
+Xcode **27.2** build **27B52**. SDK export runs on macOS; compilation and DMG
+creation run on Linux. Export requires the exact locked Xcode at
+`/Applications/Xcode_27.2.app/Contents/Developer`. See
+[GITHUB_ACTIONS.md](GITHUB_ACTIONS.md#sdk-transfer-and-tool-caches) for SDK transfer.
+Each export records the archive hash and runner identity. Changing the lock
+selects a new installation directory and requires a matching SDK bundle.
+Older deployments are left untouched. Revalidate full builds and minimum-OS
+behavior when changing the SDK version.
 
 Both release profiles use `--enable-profile-use=cross`,
 `--enable-lto=thin,cross`, and `--enable-linker=ld64`. Each consumes its own
