@@ -128,8 +128,9 @@ Linux release. Jobs with DEB/RPM disabled do not prepare this container.
 Each selected platform gets one `langpacks-<platform>` job. It prepares a target
 and runs `l10n repack --all-locales --langpacks-only`. The repack command runs
 configure on the fresh object directory before reading configuration values or
-building XPIs; it does not compile another browser. The representative profiles
-are Linux SSE3, Windows cross SSE3, and macOS x64. XPIs contain localization
+building XPIs. The Python langpack action creates its output directory without
+requiring a compiled `nsinstall` helper or another browser build. The
+representative profiles are Linux SSE3, Windows cross SSE3, and macOS x64. XPIs contain localization
 resources and are independent of CPU ISA;
 they are reused across the selected platform's CPU variants.
 

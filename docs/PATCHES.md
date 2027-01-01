@@ -58,11 +58,13 @@ The following table follows manifest order:
 | [mercury-lto-tuning.patch](../patches/firefox/mercury-lto-tuning.patch) | Raise the Clang ThinLTO import instruction limit |
 | [mercury-avx-runtime-detection.patch](../patches/firefox/mercury-avx-runtime-detection.patch) | Retain the AVX helper when BMI/BMI2 still need runtime detection |
 | [mercury-skia-avx2-compatibility.patch](../patches/firefox/mercury-skia-avx2-compatibility.patch) | Require FMA, F16C, BMI, and BMI2 before selecting Skia's stronger AVX2 baseline at compile time |
+| [mercury-snappy-avx2-compatibility.patch](../patches/firefox/mercury-snappy-avx2-compatibility.patch) | Use Clang's BMI2 feature macro for clang-cl instead of inferring BMI2 from AVX2; retain Snappy's generic fallback when BMI2 is disabled |
 | [mercury-git-source-provenance.patch](../patches/firefox/mercury-git-source-provenance.patch) | Generate source metadata from normalized Git origin and exact HEAD |
 | [mercury-devtools-branding.patch](../patches/firefox/mercury-devtools-branding.patch) | Mercury icon for the local `about:debugging` runtime; retain remote browser/channel icons |
 | [debian-package-identity.patch](../patches/firefox/debian-package-identity.patch) | Debian application/langpack identities, installation paths, and localized desktop entries |
 | [mercury-plugin-container-branding.patch](../patches/firefox/mercury-plugin-container-branding.patch) | Windows `plugin-container.exe` company metadata |
 | [mercury-langpack-identity.patch](../patches/firefox/mercury-langpack-identity.patch) | Mercury XPI names/IDs, localized descriptions, runtime constants, and language fallback lookup |
+| [mercury-langpack-standalone.patch](../patches/firefox/mercury-langpack-standalone.patch) | Let the Python langpack action create its output directory without a redundant call to the compiled `nsinstall` host helper |
 | [mercury-profileserver-software-rendering.patch](../patches/firefox/mercury-profileserver-software-rendering.patch) | Force software WebRender during local PGO training |
 | [mercury-windows-sfx-branding.patch](../patches/firefox/mercury-windows-sfx-branding.patch) | Windows self-extractor branding and minimum-OS message |
 

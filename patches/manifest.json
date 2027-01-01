@@ -60,6 +60,10 @@
       "roles": []
     },
     {
+      "file": "mercury-snappy-avx2-compatibility.patch",
+      "roles": []
+    },
+    {
       "file": "mercury-git-source-provenance.patch",
       "roles": []
     },
@@ -81,6 +85,12 @@
     },
     {
       "file": "mercury-langpack-identity.patch",
+      "roles": [
+        "localized-repackage"
+      ]
+    },
+    {
+      "file": "mercury-langpack-standalone.patch",
       "roles": [
         "localized-repackage"
       ]

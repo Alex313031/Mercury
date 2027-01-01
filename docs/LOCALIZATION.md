@@ -143,8 +143,11 @@ contains one identifier per line and allows `#` comments.
 Both real modes need a target selected with `setup` and its prepared tools.
 The wrapper runs configure if the object directory has no `config.status`.
 Language-pack-only mode runs `mach build langpack-<locale>` targets; it does not
-rebuild the full browser or retrain PGO. Full repacks reuse the base's native binaries, so each
-CPU/architecture variant needs its own matching base and output directory.
+rebuild the full browser or retrain PGO. The Python packaging action creates XPI
+output directories, so a fresh object directory does not need the compiled
+`config/nsinstall` host helper. Full repacks reuse the base's native
+binaries, so each CPU/architecture variant needs its own matching base and
+output directory.
 
 Windows MSVC and macOS cross repacks use their selected locked environments
 automatically. The wrapper supplies `MERCURY_L10N_REPACK=1` only to children,
